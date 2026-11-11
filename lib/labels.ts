@@ -279,51 +279,51 @@ export const RECAP_TEXT = {
 
 export const LEGAL = {
   home: "← EDITH home",
-  updated: "Last updated: 3 November 2026",
+  updated: "Last updated: 11 November 2026",
   contactPrefix: "Questions or requests:",
   email: "arora.19ashima@gmail.com",
   privacyTitle: "Privacy Policy",
   termsTitle: "Terms of Use",
   privacy: [
     {
-      heading: "Who we are",
-      body: "EDITH is a student project built by Team Felix Felicis (Rahul, Diwakar, Kriti and Ashima) for the Hack the Circle hackathon. This policy explains what the app collects and why.",
+      heading: "Who I am",
+      body: "EDITH is a student project built and run by Ashima Arora. This policy explains what the app collects and why.",
     },
     {
       heading: "Using EDITH as a guest",
-      body: "If you choose \"Try without an account\", your answers stay in your browser on this device. We don't receive them, and clearing your browser data removes them.",
+      body: "If you choose \"Try without an account\", your answers stay in your browser on this device. I don't receive them, and clearing your browser data removes them.",
     },
     {
       heading: "Signing in with Google",
-      body: "If you sign in with Google, we receive your name and email address, and a unique account ID. We use these only to sign you in and keep your data under your account. We don't ask for access to your Gmail, contacts or files.",
+      body: "If you sign in with Google, I receive your name and email address, and a unique account ID. I use these only to sign you in and keep your data under your account. I don't ask for access to your Gmail, contacts or files.",
     },
     {
-      heading: "What you tell us",
-      body: "When signed in, we store your setup answers: your area or location, household size, home type, pets, routine, travel, energy use, food and deliveries. This includes whether someone at home is a child, elderly, pregnant, or has a breathing or heart condition, which is used only to show air quality warnings.",
+      heading: "What you tell me",
+      body: "When signed in, I store your setup answers: your area or location, household size, home type, pets, routine, travel, energy use, food and deliveries. This includes whether someone at home is a child, elderly, pregnant, or has a breathing or heart condition, which is used only to show air quality warnings.",
     },
     {
       heading: "Family",
       body: "If you join a household, other members see your name and your daily totals: lives kept and footprint. Electricity bills you add (units and dates, not the photo) apply to the whole household. They don't see your meals, trips or setup answers. Profiles you add for elders, children or pets can be seen and edited by everyone in the household. You can leave at any time.",
     },
     {
-      heading: "How we use it",
-      body: "Only to run EDITH for you: showing the air where you are, estimating your footprint, and giving advice that fits your life. We don't sell your data or use it for advertising.",
+      heading: "How I use it",
+      body: "Only to run EDITH for you: showing the air where you are, estimating your footprint, and giving advice that fits your life. I don't sell your data or use it for advertising.",
     },
     {
-      heading: "Services that handle data for us",
-      body: "Supabase stores accounts and signed-in data. Vercel hosts the app. Google provides sign-in. Open-Meteo receives place names you search for, and coordinates, to return air quality and locations. If road distance is turned on, Google Maps receives your base location and the address you type. If AI features are turned on, Google Gemini receives your biggest footprint source and a list of possible daily tips to choose today's tip; any question you type to EDITH, with your air readings, routine, household and footprint numbers (including the names you gave family profiles, but not your own name, email or coordinates); and any electricity bill photo or PDF you choose to upload, so it can read the units and dates. We don't store the file, only those details. A bill can show your name and address, so crop a photo if you prefer. If you use location access, your browser asks your permission first, and BigDataCloud receives your coordinates and IP address to name your area. The sign-in screen uses the rough location Vercel works out from your IP address to show your city's air, and doesn't save it.",
+      heading: "Services that handle data for me",
+      body: "Supabase stores accounts and signed-in data. Vercel hosts the app. Google provides sign-in. Open-Meteo receives place names you search for, and coordinates, to return air quality and locations. If road distance is turned on, Google Maps receives your base location and the address you type. If AI features are turned on, Google Gemini receives your biggest footprint source and a list of possible daily tips to choose today's tip; any question you type to EDITH, with your air readings, routine, household and footprint numbers (including the names you gave family profiles, but not your own name, email or coordinates); and any electricity bill photo or PDF you choose to upload, so it can read the units and dates. I don't store the file, only those details. A bill can show your name and address, so crop a photo if you prefer. If you use location access, your browser asks your permission first, and BigDataCloud receives your coordinates and IP address to name your area. The sign-in screen uses the rough location Vercel works out from your IP address to show your city's air, and doesn't save it.",
     },
     {
       heading: "Keeping and deleting your data",
-      body: "We keep signed-in data until you ask us to delete it. Email us from your account's address and we'll delete your account and data.",
+      body: "I keep signed-in data until you ask me to delete it. Email me from your account's address and I'll delete your account and data.",
     },
     {
       heading: "Google user data",
-      body: "EDITH's use of information received from Google is limited to the sign-in purposes above. We don't transfer it to others except the services named here, and we don't use it for advertising.",
+      body: "EDITH's use of information received from Google is limited to the sign-in purposes above. I don't transfer it to others except the services named here, and I don't use it for advertising.",
     },
     {
       heading: "Changes",
-      body: "As features are added we'll update this page and the date above. Features that use new data will be described here before they go live.",
+      body: "As features are added I'll update this page and the date above. Features that use new data will be described here before they go live.",
     },
   ],
   terms: [
@@ -599,7 +599,7 @@ export const SETTINGS_TEXT = {
   signOut: "Sign out",
   about: "About",
   version: "Version",
-  versionValue: pair("1.1 · Hack the Circle build", "1.1"),
+  versionValue: pair("1.1", "1.1"),
   github: "Source code on GitHub",
   githubUrl: "https://github.com/ashima19arora/edith",
   howWeCalculate: "How we calculate",

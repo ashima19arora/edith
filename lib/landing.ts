@@ -25,7 +25,7 @@ export const LANDING = {
   },
   stats: [
     { tone: "red", prefix: "~", count: 8, unit: "Years", text: "taken off a Delhi resident’s life by air pollution.", source: "AQLI 2025, UNIVERSITY OF CHICAGO" },
-    { tone: "blue", prefix: "", count: 4, unit: "+ Cigarettes", text: "a day. That’s roughly the health risk of breathing Delhi’s air all year.", source: "OUR MATHS: BERKELEY EARTH + AQLI 2025" },
+    { tone: "blue", prefix: "", count: 4, unit: "+ Cigarettes", text: "a day. That’s roughly the health risk of breathing Delhi’s air all year.", source: "WORKED OUT FROM BERKELEY EARTH + AQLI 2025" },
     { tone: "yellow", prefix: "", count: 0, unit: "Next steps", text: "Delhi checks the AQI every day. The number never says what to do next.", source: "THE GAP EDITH FILLS" },
   ],
   problem: {
@@ -128,7 +128,6 @@ export const LANDING = {
   },
   footer: {
     githubLabel: "github.com/ashima19arora/edith",
-    team: "Team Felix Felicis",
     privacy: "Privacy Policy",
     terms: "Terms of Use",
     made: ["Made with", "for India"],

@@ -11,7 +11,6 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/track-sustainability%20%26%20social%20impact-brightgreen" alt="Track: Sustainability and Social Impact">
-  <img src="https://img.shields.io/badge/built%20for-Hack%20the%20Circle-blue" alt="Built for Hack the Circle">
   <img src="https://img.shields.io/badge/air%20scale-CPCB%20India-orange" alt="Air scale: CPCB India">
   <img src="https://img.shields.io/badge/license-MIT-lightgrey" alt="License: MIT">
 </p>
@@ -77,13 +76,13 @@ EDITH tracks both and shows you the first change worth making.
 | Bus and car in Delhi | 29 g per passenger-km, 144 g per car-km | [TERI](https://teriin.org/sites/default/transport/Per_passenger_emission_in_Delhi_Different_Modes.pdf) |
 | Parcel delivery | 285 g CO2 per delivery in India | [Stand.earth](https://stand.earth/wp-content/uploads/2022/07/SRG_Last_Mile-FINAL.pdf) |
 
-These are estimates to help you plan, not measurements or medical advice. Some factors, such as the Metro, international flights and big purchases, are our own working estimates. All of them are labelled in [`lib/factors.ts`](lib/factors.ts).
+These are estimates to help you plan, not measurements or medical advice. Some factors, such as the Metro, international flights and big purchases, are my own working estimates. All of them are labelled in [`lib/factors.ts`](lib/factors.ts).
 
 ## Next up
 
 EDITH's next steps focus on two things: replacing estimates with real measurements, and making the daily habit take even less effort.
 
-- **Air readings from CPCB stations.** Show your nearest CPCB monitoring station beside our modelled number, using the hourly data published on data.gov.in. Open-Meteo stays for the forecast, since stations only report the present.
+- **Air readings from CPCB stations.** Show your nearest CPCB monitoring station beside EDITH's modelled number, using the hourly data published on data.gov.in. Open-Meteo stays for the forecast, since stations only report the present.
 - **Indoor air sensor.** A home-built ESP32 with a PM2.5 sensor costs about ₹2,000–3,000 and shows real indoor air and how much your purifier helps, without depending on any purifier brand's app.
 - **Smart plugs for the AC.** Plugs with energy monitoring give real kWh for the biggest appliance, which replaces the AC-hours estimate.
 - **Voice check-in.** Say "veg all day, Metro both ways, one Swiggy order" and EDITH fills in the steps.
