@@ -5,15 +5,11 @@ import { categoryFor, goTime, hourlyIndex, type GoTimeWindow } from "./aqi";
 import {
   AC_HOURS_BAND,
   AQI_BAD_CATEGORIES,
-  LIVES_LOST_PER_OUTDOOR_HOUR,
-  LIVES_PER_DAY,
-  OUTDOOR_HOURS_PER_BLOCK,
   SPEED_KMH,
 } from "./factors";
 import { biggestSource, dailyBreakdown, isWinter, monthToDate, sameDateLastMonth, totalKg } from "./footprint";
 import type { FamilyProfile } from "./family";
 import { HOME_TEXT } from "./labels";
-import { blockLoss, exerciseBlocks, predictedLivesLost } from "./lives";
 import type {
   AqiCategory,
   Bill,
@@ -142,28 +138,6 @@ export function chartBars(hours: HourlyAir[], date: string, go: GoTimeInfo | nul
     bars.push({ label: clock(hour), aqi: result.aqi, category: result.category, inWindow });
   }
   return bars;
-}
-
-export interface LivesInfo {
-  safe: number;
-  atRisk: number;
-  keepMore: number; // Hearts saved by moving outdoor time into Go Time
-  hasWalk: boolean;
-}
-
-export function livesInfo(day: HourlyAir[], setup: SetupAnswers, aqi: number, go: GoTimeInfo | null): LivesInfo {
-  const lost = predictedLivesLost(day, setup, aqi);
-  const atRisk = Math.min(LIVES_PER_DAY, Math.ceil(lost));
-  const walk = exerciseBlocks(setup.exercise);
-  const movable = walk.length ? walk : setup.outdoorBlocks;
-
-  let keepMore = 0;
-  if (go && !go.tomorrow) {
-    const atGoTime = LIVES_LOST_PER_OUTDOOR_HOUR[categoryFor(go.index)] * OUTDOOR_HOURS_PER_BLOCK;
-    const saved = movable.reduce((sum, block) => sum + Math.max(0, blockLoss(block, day) - atGoTime), 0);
-    keepMore = Math.min(atRisk, Math.round(saved));
-  }
-  return { safe: LIVES_PER_DAY - atRisk, atRisk, keepMore, hasWalk: walk.length > 0 };
 }
 
 export interface FootprintInfo {

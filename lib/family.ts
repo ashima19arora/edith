@@ -1,15 +1,13 @@
 // The logic behind Squad / Family, kept apart from the screen so it can be tested.
 
 import { categoryFor } from "./aqi";
-import { timelineRows, type TimelineRow } from "./airspace";
-import { AC_KW, DELIVERY_KG, ELECTRICITY_INR_PER_KWH, GRID_KG_PER_KWH, LIVES_PER_DAY, ORDERS_BAND_PER_WEEK } from "./factors";
+import { AC_KW, DELIVERY_KG, ELECTRICITY_INR_PER_KWH, GRID_KG_PER_KWH, ORDERS_BAND_PER_WEEK } from "./factors";
 import { billForMonth, isWinter } from "./footprint";
 import { isBad, type GoTimeInfo } from "./home";
 import { FAMILY_TEXT } from "./labels";
-import { livesKept, livesLost } from "./lives";
 import { currentStreak, familyDates } from "./progress";
 import { weekStart } from "./ranks";
-import type { AqiCategory, Bill, Checkin, HourlyAir, Mode, Purifier, SetupAnswers, TimeBlock } from "./types";
+import type { AqiCategory, Bill, Checkin, Mode, SetupAnswers, TimeBlock } from "./types";
 
 export type ProfileKind = "elder" | "child" | "pet";
 export type PetType = "dog" | "cat" | "bird" | "other";
@@ -132,25 +130,6 @@ export function profileAlert(profile: FamilyProfile, mode: Mode, category: AqiCa
   if (profile.petType === "dog") return clean ? text.dogWalk[mode](clean.label) : text.dogShort;
   if (profile.petType === "bird") return text.bird;
   return text.otherPet;
-}
-
-export interface ProfileLives {
-  safe: number;
-  rows: TimelineRow[];
-}
-
-export function profileLives(
-  profile: FamilyProfile,
-  day: HourlyAir[],
-  purifier: Purifier,
-  aqi: number,
-  now: string,
-): ProfileLives {
-  const lost = livesLost(day, profile.outdoorBlocks, purifier, categoryFor(aqi));
-  return {
-    safe: Math.floor(Math.min(LIVES_PER_DAY, livesKept(lost))),
-    rows: timelineRows(profile.outdoorBlocks, day, now),
-  };
 }
 
 export interface SquadGoal {

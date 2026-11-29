@@ -6,7 +6,6 @@ import {
   historyDays,
   outdoorHoursSoFar,
   pollutantRows,
-  timelineRows,
   tomorrowCategory,
   weekTrend,
   worstWindow,
@@ -111,9 +110,7 @@ describe("airspace", () => {
     expect(weekTrend(hours, 8, TODAY)).toBeNull();
   });
 
-  it("marks later blocks as planned and counts only hours gone by", () => {
-    const rows = timelineRows(["evening", "morning"], hours.slice(0, 24), `${TODAY}T12:00`);
-    expect(rows.map((r) => [r.block, r.planned])).toEqual([["morning", false], ["evening", true]]);
+  it("counts only outdoor hours gone by", () => {
     expect([...outdoorHoursSoFar(["morning", "evening"], `${TODAY}T12:00`)]).toEqual([9]);
   });
 

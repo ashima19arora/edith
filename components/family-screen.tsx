@@ -4,13 +4,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { loadAir, type AirResult } from "@/lib/air";
-import { timelineRows } from "@/lib/airspace";
-import { exerciseBlocks } from "@/lib/lives";
 import {
   familyFootprint,
   familyStreak,
   profileAlert,
-  profileLives,
   squadGoal,
   whatsappLink,
   type FamilyProfile,
@@ -32,15 +29,14 @@ import {
   type NewProfile,
 } from "@/lib/family-store";
 import { XP } from "@/lib/factors";
-import { nextGoTime, livesInfo } from "@/lib/home";
-import { AIR_TEXT, FAMILY_TEXT as TEXT, LABELS } from "@/lib/labels";
+import { nextGoTime } from "@/lib/home";
+import { FAMILY_TEXT as TEXT, LABELS } from "@/lib/labels";
 import { weekStart } from "@/lib/ranks";
 import { getAccount, signInWithGoogle, storeFor, type Account } from "@/lib/storage";
 import { nowIST } from "@/lib/time";
 import { ThemeRoot, useMode } from "@/lib/theme";
 import type { Bill, Checkin, Mode, SetupAnswers, TimeBlock } from "@/lib/types";
 import { BackIcon } from "./art";
-import { Heart } from "./heart";
 
 type View = "loading" | "guest" | "create" | "join" | "created" | "main" | "profile";
 
@@ -50,14 +46,6 @@ function Avatar({ name, index, pet, size }: { name: string; index: number; pet?:
   return (
     <span className={`avatar avatar-${size} tint-a${index % 5}`} aria-hidden="true">
       {pet ? "🐾" : name.charAt(0).toUpperCase()}
-    </span>
-  );
-}
-
-function Hearts({ safe, mode }: { safe: number; mode: Mode }) {
-  return (
-    <span className="mini-hearts" role="img" aria-label={TEXT.heartsAlt(safe)}>
-      {Array.from({ length: 5 }, (_, i) => <Heart key={i} mode={mode} safe={i < safe} />)}
     </span>
   );
 }
@@ -80,55 +68,6 @@ function Toggle<T extends string>({ label, options, value, onToggle, role = "che
   );
 }
 
-interface Sheet {
-  name: string;
-  index: number;
-  pet?: boolean;
-  tag?: string;
-  safe: number | null;
-  rows: { block: TimeBlock; planned: boolean; cost: number }[];
-  note: string;
-}
-
-function MemberSheet({ sheet, mode, onClose }: { sheet: Sheet; mode: Mode; onClose: () => void }) {
-  return (
-    <div className="sheet-overlay fam-overlay" onClick={onClose}>
-      <section className="diwali-sheet member-sheet" role="dialog" aria-modal="true" aria-label={TEXT.sheetTitle[mode](sheet.name)} onClick={(e) => e.stopPropagation()}>
-        <span className="sheet-handle" aria-hidden="true" />
-        <header className="sheet-head">
-          <Avatar name={sheet.name} index={sheet.index} pet={sheet.pet} size="l" />
-          <h2>{TEXT.sheetTitle[mode](sheet.name)}</h2>
-          <button type="button" className="sheet-close" aria-label={TEXT.close} onClick={onClose}>✕</button>
-        </header>
-        <div className="sheet-body">
-          {sheet.safe !== null && (
-            <div className="sheet-hearts">
-              <Hearts safe={sheet.safe} mode={mode} />
-              <b>{TEXT.sheetCount[mode](sheet.safe)}</b>
-            </div>
-          )}
-          {sheet.rows.length > 0 && (
-            <>
-              {mode === "hero" && <p className="sheet-label trail-label">{TEXT.trail}</p>}
-              <ul className="trail">
-                {sheet.rows.map((row) => (
-                  <li key={row.block}>
-                    <span>
-                      <strong>{AIR_TEXT.blockName(row.block)}</strong>
-                      <small>{AIR_TEXT.blockTime(row.block)}{row.planned ? AIR_TEXT.planned : ""}</small>
-                    </span>
-                    <b>{AIR_TEXT.cost[mode](row.cost)}</b>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          <p className="sheet-note">{sheet.note}</p>
-        </div>
-      </section>
-    </div>
-  );
-}
 
 function ProfileForm({ profile, mode, onSave, onDelete, onBack }: {
   profile: FamilyProfile | null;
@@ -216,7 +155,6 @@ function FamilyInner() {
   const [bills, setBills] = useState<Bill[]>([]);
   const [house, setHouse] = useState<Household | null>(null);
   const [air, setAir] = useState<AirResult | null>(null);
-  const [sheet, setSheet] = useState<Sheet | null>(null);
   const [editing, setEditing] = useState<FamilyProfile | null>(null);
   const [profileReturn, setProfileReturn] = useState<View>("main");
   const [nameDraft, setNameDraft] = useState("");
@@ -272,7 +210,6 @@ function FamilyInner() {
 
   const data = air?.air ?? null;
   const go = data ? nextGoTime(data.hours, today.date, today.tomorrow, today.time) : null;
-  const dayHours = data?.hours.filter((h) => h.time.startsWith(today.date)) ?? [];
   const inviteLink = house && typeof window !== "undefined" ? `${window.location.origin}/join/${house.inviteCode}` : "";
   const inviteUrl = whatsappLink(TEXT.invite(inviteLink));
 
@@ -440,8 +377,6 @@ function FamilyInner() {
     const text = profileAlert(p, mode, data?.category ?? null, go);
     return text ? [{ profile: p, index: profileIndex(i), text }] : [];
   });
-  const myLives = data ? livesInfo(dayHours, setup, data.aqi, go) : null;
-  const myCheckin = checkins.find((c) => c.date === today.date);
   const footprint = familyFootprint(house.members, house.days, setup.people, today.date, bills);
   const personalTotal = footprint.personal.reduce((sum, p) => sum + p.kg, 0);
   const sharePct = footprint.totalKg > 0 ? (footprint.sharedKg / footprint.totalKg) * 100 : 50;
@@ -451,44 +386,6 @@ function FamilyInner() {
   const joined = house.goalJoins.includes(userId);
   const streak = familyStreak(house.members, house.days, today.date);
   const waitingFor = house.members.filter((m) => m.userId !== userId && !streak.doneToday.includes(m.userId));
-
-  function openMember(id: string) {
-    const member = house!.members.find((m) => m.userId === id)!;
-    const index = memberIndex(id);
-    const dayRow = house!.days.find((d) => d.userId === id && d.date === today.date);
-    if (id === userId) {
-      const blocks = myCheckin?.outdoorBlocks ?? [...setup!.outdoorBlocks, ...exerciseBlocks(setup!.exercise)];
-      setSheet({
-        name: TEXT.you,
-        index,
-        safe: myCheckin ? Math.floor(myCheckin.livesKept) : myLives?.safe ?? null,
-        rows: data ? timelineRows(blocks, dayHours, today.time) : [],
-        note: myCheckin ? TEXT.fromYourCheckin : TEXT.predicted,
-      });
-      return;
-    }
-    // Details stay private: other members' sheets show totals only.
-    setSheet({
-      name: nameOf(member),
-      index,
-      safe: dayRow ? Math.floor(dayRow.livesKept) : null,
-      rows: [],
-      note: dayRow ? TEXT.fromTheirCheckin(nameOf(member)) : TEXT.notCheckedIn(nameOf(member)),
-    });
-  }
-
-  function openProfile(p: FamilyProfile, i: number) {
-    const lives = data ? profileLives(p, dayHours, setup!.purifier, data.aqi, today.time) : null;
-    setSheet({
-      name: p.name,
-      index: profileIndex(i),
-      pet: p.kind === "pet",
-      tag: p.kind,
-      safe: lives?.safe ?? null,
-      rows: lives?.rows ?? [],
-      note: TEXT.estimated(p.name, p.kind === "pet"),
-    });
-  }
 
   async function toggleGoal() {
     await run(() => setGoalJoin(house!.id, userId, today.date, !joined));
@@ -555,41 +452,6 @@ function FamilyInner() {
           ))}
         </section>
       )}
-
-      <section className="card fam-lives">
-        <p className="ctag">{TEXT.livesTitle[mode]}</p>
-        <ul>
-          {house.members.map((m) => {
-            const row = house.days.find((d) => d.userId === m.userId && d.date === today.date);
-            const safe = m.userId === userId
-              ? (myCheckin ? Math.floor(myCheckin.livesKept) : myLives?.safe ?? null)
-              : row ? Math.floor(row.livesKept) : null;
-            return (
-              <li key={m.userId}>
-                <button type="button" onClick={() => openMember(m.userId)}>
-                  <Avatar name={memberLabel(m)} index={memberIndex(m.userId)} size="s" />
-                  <span className="fam-life-name">{memberLabel(m)}</span>
-                  {safe === null ? <small className="fam-none">{TEXT.noCheckin}</small> : <Hearts safe={safe} mode={mode} />}
-                  <span className="fam-chevron" aria-hidden="true">›</span>
-                </button>
-              </li>
-            );
-          })}
-          {house.profiles.map((p, i) => {
-            const lives = data ? profileLives(p, dayHours, setup.purifier, data.aqi, today.time) : null;
-            return (
-              <li key={p.id}>
-                <button type="button" onClick={() => openProfile(p, i)}>
-                  <Avatar name={p.name} index={profileIndex(i)} pet={p.kind === "pet"} size="s" />
-                  <span className="fam-life-name">{p.name} <em>{p.kind === "pet" && p.petType ? TEXT.pets[p.petType] : TEXT.kinds[p.kind]}</em></span>
-                  {lives ? <Hearts safe={lives.safe} mode={mode} /> : <small className="fam-none">–</small>}
-                  <span className="fam-chevron" aria-hidden="true">›</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
 
       <section className="card fam-footprint">
         <p className="ctag">{LABELS.familyFootprint[mode]}{mode === "hero" ? TEXT.co2Tag : ""}</p>
@@ -705,7 +567,6 @@ function FamilyInner() {
         </div>
       </section>
 
-      {sheet && <MemberSheet sheet={sheet} mode={mode} onClose={() => setSheet(null)} />}
     </main>
   );
 }

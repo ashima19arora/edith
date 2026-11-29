@@ -14,7 +14,6 @@ import {
   type CardKind,
   type Question,
 } from "@/lib/assistant";
-import { profileLives } from "@/lib/family";
 import { loadHousehold } from "@/lib/family-store";
 import { isWinter, monthToDate } from "@/lib/footprint";
 import { missionKey } from "@/lib/home";
@@ -24,7 +23,6 @@ import { nowIST } from "@/lib/time";
 import { ThemeRoot, useMode } from "@/lib/theme";
 import type { Co2Breakdown, Mode } from "@/lib/types";
 import { BackIcon, SpiderIcon } from "./art";
-import { Heart } from "./heart";
 
 interface Message {
   id: number;
@@ -65,19 +63,6 @@ function ForecastCard({ data, mode }: { data: AssistantData; mode: Mode }) {
           <i key={bar.hour} className={`cat-bar-${slug(bar.category)} ${bar.go ? "go" : ""}`} style={{ height: `${Math.min(bar.aqi / 400, 1) * 40}px` }} />
         ))}
       </div>
-    </div>
-  );
-}
-
-function PersonCard({ name, safe, mode }: { name: string; safe: number; mode: Mode }) {
-  return (
-    <div className="chat-card chat-person">
-      <span className="avatar avatar-s tint-a3" aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
-      <strong>{name}</strong>
-      <span className="mini-hearts" role="img" aria-label={TEXT.heartsAlt(safe)}>
-        {Array.from({ length: 5 }, (_, i) => <Heart key={i} mode={mode} safe={i < safe} />)}
-      </span>
-      <b>{TEXT.personCount[mode](safe)}</b>
     </div>
   );
 }
@@ -193,13 +178,6 @@ function AssistantInner() {
   const area = loaded?.setup.location.area.startsWith("Using") ? AIR_TEXT.yourLocation : loaded?.setup.location.area;
   const chips = data ? suggestedQuestions(data).filter((q) => !asked.includes(q.id)) : [];
   const chatting = messages.length > 0;
-  const elder = data?.profiles.find((p) => p.kind === "elder");
-  const elderCard = data?.air && elder
-    ? {
-        name: elder.name,
-        safe: profileLives(elder, data.air.hours.filter((h) => h.time.startsWith(today.date)), data.setup.purifier, data.air.aqi, today.time).safe,
-      }
-    : null;
 
   function push(message: Omit<Message, "id">) {
     const id = nextId.current++;
@@ -280,7 +258,6 @@ function AssistantInner() {
           <div key={m.id} className={`chat-msg ${m.who} ${m.animate ? "pop" : ""}`}>
             <p className={`bubble ${m.who}`}>{m.text}</p>
             {data && account && m.card === "forecast" && <ForecastCard data={data} mode={mode} />}
-            {data && m.card === "person" && elderCard && <PersonCard mode={mode} name={elderCard.name} safe={elderCard.safe} />}
             {data && m.card === "footprint" && <FootprintCard breakdown={data.breakdown} mode={mode} />}
             {data && account && m.card === "tip" && <TipCard data={data} account={account} mode={mode} />}
             {m.health && <p className="chat-health">{TEXT.healthNote}</p>}

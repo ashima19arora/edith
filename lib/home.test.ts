@@ -6,7 +6,6 @@ import {
   chartBars,
   footprintInfo,
   headline,
-  livesInfo,
   nextGoTime,
   pickMission,
   typicalDay,
@@ -121,21 +120,6 @@ describe("chart", () => {
     const bars = chartBars(cleanAfternoon, DATE, go);
     expect(bars).toHaveLength(9);
     expect(bars.filter((b) => b.inWindow).map((b) => b.label)).toEqual(["2 PM", "4 PM"]);
-  });
-});
-
-describe("lives", () => {
-  it("counts hearts at risk and what moving the walk keeps", () => {
-    const info = livesInfo(cleanAfternoon.slice(0, 24), setup, 350, go);
-    expect(info.atRisk).toBe(3);
-    expect(info.safe).toBe(2);
-    expect(info.keepMore).toBe(1);
-    expect(info.hasWalk).toBe(true);
-  });
-
-  it("never loses hearts for an indoor person on a clean day", () => {
-    const home = { ...setup, outdoorBlocks: [], exercise: "no" as const };
-    expect(livesInfo(day(DATE, () => 10), home, 30, go)).toMatchObject({ atRisk: 0, safe: 5 });
   });
 });
 

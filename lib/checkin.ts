@@ -1,4 +1,4 @@
-// The logic behind Canon Event / Check-in.
+// The logic behind Daily Check-in.
 
 import { categoryFor, goTime } from "./aqi";
 import {

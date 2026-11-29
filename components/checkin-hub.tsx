@@ -172,7 +172,7 @@ export function CheckinHub() {
           {todayCheckin ? (
             <>
               <p className="hub-status">{TEXT.doneToday[mode]}</p>
-              <p className="hub-sub">{TEXT.doneLine(totalKg(todayCheckin.co2Breakdown).toFixed(1), Math.floor(todayCheckin.livesKept), streak)}</p>
+              <p className="hub-sub">{TEXT.doneLine(totalKg(todayCheckin.co2Breakdown).toFixed(1), streak)}</p>
               <Link href="/app/checkin?start=1" className="hub-edit">{TEXT.edit}</Link>
             </>
           ) : (

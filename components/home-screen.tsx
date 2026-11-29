@@ -12,7 +12,6 @@ import {
   chartBars,
   footprintInfo,
   headline,
-  livesInfo,
   nextGoTime,
   missionKey,
   pickMission,
@@ -30,7 +29,6 @@ import type { Checkin, Mode, SetupAnswers } from "@/lib/types";
 import { AppShell } from "./app-shell";
 import { FlameIcon, Skyline, SpiderIcon } from "./art";
 import { BillCapture } from "./bill-capture";
-import { Heart } from "./heart";
 
 const BILL_KEY = "edith.billCardSeen";
 
@@ -166,8 +164,6 @@ export function HomeScreen({ account, profile, setup }: HomeScreenProps) {
   const category = data?.category ?? null;
   const alert = careAlert(mode, setup, category, go, profiles);
   const bars = data ? chartBars(data.hours, today.date, go) : [];
-  const todayHours = data?.hours.filter((h) => h.time.startsWith(today.date)) ?? [];
-  const lives = data ? livesInfo(todayHours, setup, data.aqi, go) : null;
   const streak = currentStreak(checkins.map((c) => c.date), today.date);
 
   const mission = MISSIONS.find((m) => m.id === missionId);
@@ -334,30 +330,6 @@ export function HomeScreen({ account, profile, setup }: HomeScreenProps) {
             )}
           </section>
         </div>
-
-        {lives && (
-          <section className="home-lives">
-            <p className="lives-head">
-              <span className="panel-tag">{LABELS.hearts[mode]}</span>
-              <span className="lives-count">{TEXT.livesCount[mode](lives.safe)}</span>
-            </p>
-            <div className="hearts" role="img" aria-label={TEXT.livesCount.plain(lives.safe)}>
-              {Array.from({ length: 5 }, (_, i) => (
-                <Heart key={i} mode={mode} safe={i < lives.safe} />
-              ))}
-            </div>
-            <p className="lives-text">
-              {lives.atRisk === 0 ? (
-                TEXT.livesSafe
-              ) : (
-                <>
-                  {TEXT.livesCost[0]} <strong>{TEXT.hearts(lives.atRisk)}</strong> {TEXT.livesCost[1]}
-                  {lives.keepMore > 0 && go && ` ${TEXT.livesKeep(lives.keepMore, lives.hasWalk, go.label, mode)}`}
-                </>
-              )}
-            </p>
-          </section>
-        )}
 
         {billDue && (
           <BillCapture

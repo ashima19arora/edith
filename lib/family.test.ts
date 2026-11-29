@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { answerQuestion, chatContext, forecastCard, suggestedQuestions, type AssistantData } from "./assistant";
 import { canFillLate } from "./progress";
 import { buildCheckin, challengeXp, oneOffKg, wentOutInGoTime } from "./checkin";
-import { familyFootprint, familyStreak, profileAlert, profileLives, squadGoal, type FamilyProfile, type Member, type MemberDay } from "./family";
+import { familyFootprint, familyStreak, profileAlert, squadGoal, type FamilyProfile, type Member, type MemberDay } from "./family";
 import { nextGoTime } from "./home";
 import { badgeStates } from "./ranks";
 import type { Checkin, HourlyAir, SetupAnswers } from "./types";
@@ -104,12 +104,6 @@ describe("family", () => {
     expect(profileAlert(eva, "hero", "Very Poor", go)).toContain("Go Time");
     expect(profileAlert(eva, "plain", "Very Poor", go)).not.toContain("Go Time");
     expect(profileAlert({ ...eva, petType: "bird" }, "plain", "Poor", go)).toContain("smoke");
-  });
-
-  it("estimates a profile's lives from their usual outdoor time", () => {
-    const today = day(TODAY, () => 150);
-    expect(profileLives(dadi, today, "one", 350, `${TODAY}T08:00`).safe).toBe(4);
-    expect(profileLives({ ...dadi, outdoorBlocks: [] }, today, "one", 350, `${TODAY}T08:00`)).toEqual({ safe: 5, rows: [] });
   });
 
   it("picks a weekly goal that fits the home", () => {

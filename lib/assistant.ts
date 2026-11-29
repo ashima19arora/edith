@@ -12,7 +12,7 @@ import { ASSISTANT_TEXT as TEXT } from "./labels";
 import type { AqiCategory, Co2Breakdown, Mode, SetupAnswers } from "./types";
 
 export type QuestionId = "walk" | "elder" | "pet" | "footprint" | "change" | "windows" | "tonight";
-export type CardKind = "forecast" | "person" | "footprint" | "tip";
+export type CardKind = "forecast" | "footprint" | "tip";
 
 export interface Question {
   id: QuestionId;
@@ -113,11 +113,11 @@ export function answerQuestion(id: QuestionId, d: AssistantData): Answer {
       return { reply: text.walk(go.label, when, goCategory!, isBad(goCategory!)), card: "forecast" };
     case "elder": {
       const who = elderName(d) ?? TEXT.elders;
-      if (!isBad(category)) return { reply: text.elderOk(who, category), card: "person", health: true };
+      if (!isBad(category)) return { reply: text.elderOk(who, category), health: true };
       if (go && !go.tomorrow && !isBad(goCategory!)) {
-        return { reply: text.elderAfter(who, clockOf(go.label), category), card: "person", health: true };
+        return { reply: text.elderAfter(who, clockOf(go.label), category), health: true };
       }
-      return { reply: text.elderStay(who, category), card: "person", health: true };
+      return { reply: text.elderStay(who, category), health: true };
     }
     case "pet": {
       const pet = petInfo(d)?.name ?? TEXT.myDog;

@@ -11,12 +11,11 @@ import {
   historyDays,
   outdoorHoursSoFar,
   pollutantRows,
-  timelineRows,
   tomorrowCategory,
   weekTrend,
   worstWindow,
 } from "@/lib/airspace";
-import { livesInfo, nextGoTime } from "@/lib/home";
+import { nextGoTime } from "@/lib/home";
 import { AIR_TEXT as TEXT, LABELS } from "@/lib/labels";
 import { exerciseBlocks } from "@/lib/lives";
 import { getAccount, storeFor } from "@/lib/storage";
@@ -24,7 +23,6 @@ import { nowIST } from "@/lib/time";
 import { useMode } from "@/lib/theme";
 import type { Checkin, Mode, SetupAnswers } from "@/lib/types";
 import { AppShell } from "./app-shell";
-import { Heart } from "./heart";
 
 const SCALE: [string, number][] = [["a", 10], ["b", 10], ["c", 20], ["d", 20], ["e", 20], ["f", 20]];
 const slug = (category: string) => category.replace(" ", "-").toLowerCase();
@@ -165,8 +163,6 @@ export function AirScreen() {
 
   const logged = checkins.find((c) => c.date === today.date);
   const blocks = setup ? logged?.outdoorBlocks ?? [...setup.outdoorBlocks, ...exerciseBlocks(setup.exercise)] : [];
-  const lives = air && setup ? livesInfo(dayHours, setup, air.aqi, go) : null;
-  const rows = air ? timelineRows(blocks, dayHours, today.time) : [];
   const allDay = air?.pm25Mean != null ? cigarettesOutAllDay(air.pm25Mean) : null;
   const elapsed = dayHours.filter((h) => h.time <= today.time);
   const soFar = setup && air ? cigarettesSoFar(elapsed, outdoorHoursSoFar(blocks, today.time), setup.purifier) : null;
@@ -259,30 +255,12 @@ export function AirScreen() {
               )}
             </section>
 
-            {lives && (
+            {setup && (
               <section className="card damage-card">
                 <div className="damage-head">
                   <p className="ctag">{LABELS.exposure[mode]}{mode === "hero" ? TEXT.today : ""}</p>
-                  <span className="damage-count">{TEXT.livesCount[mode](lives.safe)}</span>
                 </div>
-                <div className="hearts" role="img" aria-label={TEXT.livesCount.plain(lives.safe)}>
-                  {Array.from({ length: 5 }, (_, i) => <Heart key={i} mode={mode} safe={i < lives.safe} />)}
-                </div>
-                {rows.length > 0 ? (
-                  <ul className="damage-rows">
-                    {rows.map((row) => (
-                      <li key={row.block}>
-                        <span>
-                          <strong>{TEXT.blockName(row.block)}</strong>
-                          <small>{TEXT.blockTime(row.block)}{row.planned ? TEXT.planned : ""}</small>
-                        </span>
-                        <b>{TEXT.cost[mode](row.cost)}</b>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="damage-note">{TEXT.indoorsAllDay}</p>
-                )}
+                {blocks.length === 0 && <p className="damage-note">{TEXT.indoorsAllDay}</p>}
                 {soFar !== null && allDay !== null && (
                   <>
                     <div className="ciggy-tiles">
@@ -291,9 +269,6 @@ export function AirScreen() {
                     </div>
                     <p className="damage-note">
                       {allDay - soFar >= 1 && TEXT.saved(Math.round(allDay - soFar))}
-                      {lives.keepMore > 0 && go && !go.tomorrow && (
-                        <b> {TEXT.wouldSave[mode](go.label, lives.keepMore, lives.hasWalk)}</b>
-                      )}
                     </p>
                   </>
                 )}

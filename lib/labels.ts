@@ -9,28 +9,27 @@ function pair(hero: string, plain: string): Pair {
 }
 
 export const LABELS = {
-  homeTab: pair("The City", "Home"),
-  airTab: pair("Airspace", "Air Today"),
-  checkinTab: pair("Canon Event", "Check-in"),
-  footprintTab: pair("Collateral", "My Footprint"),
+  homeTab: pair("Base", "Home"),
+  airTab: pair("Air Watch", "Air Today"),
+  checkinTab: pair("Daily Check-in", "Check-in"),
+  footprintTab: pair("Footprint", "My Footprint"),
   progressTab: pair("Ranks", "Progress"),
   family: pair("Squad", "Family"),
   assistant: pair("EDITH", "EDITH"),
-  aqiCard: pair("Threat", "Air Now"),
+  aqiCard: pair("Air Now", "Air Now"),
   bestWindow: pair("Go Time", "Best Time Out"),
   healthAlert: pair("Alert", "Health Alert"),
-  hearts: pair("Lives", "Lung Health"),
   mission: pair("Today's Mission", "Today's Tip"),
-  footprintMeter: pair("Collateral Meter", "My Footprint"),
-  forecast: pair("Threat Forecast", "Next 24 Hours"),
+  footprintMeter: pair("Footprint Meter", "My Footprint"),
+  forecast: pair("Smog Forecast", "Next 24 Hours"),
   exposure: pair("Damage Taken", "What You Breathed Today"),
   protection: pair("Defence", "Stay Safe"),
-  pollutants: pair("Villain's Weapons", "What's in the Air"),
-  history: pair("Threat History", "Past 7 Days"),
+  pollutants: pair("Pollutants", "What's in the Air"),
+  history: pair("Past 7 Days", "Past 7 Days"),
   breakdown: pair("Damage Report", "Breakdown"),
   cuts: pair("Counter-Moves", "Ways to Cut"),
   familyAlerts: pair("Squad Alerts", "Family Alerts"),
-  familyFootprint: pair("Squad Collateral", "Family Footprint"),
+  familyFootprint: pair("Squad Footprint", "Family Footprint"),
   weeklyGoal: pair("Squad Goal", "Family Challenge"),
   diwali: pair("Diwali Watch", "Diwali air guide"),
 };
@@ -103,7 +102,7 @@ export const STEP_COPY = {
   },
   outdoors: {
     title: pair("When are you out in the city?", "When are you usually outdoors?"),
-    why: pair("This is how we predict your Lives and Go Time.", "So we can find your best time to go out."),
+    why: pair("This is how we predict your Go Time.", "So we can find your best time to go out."),
   },
   exercise: {
     title: pair("Do you train outdoors?", "Do you exercise outdoors?"),
@@ -196,7 +195,7 @@ export const FINISH = {
     cardSticker: "Origin story",
     rows: ["Base", "Patrol", "Pets", "Power", "Fuel"],
     readyTitle: "Your city is ready.",
-    ready: ["Scanning the air on your street...", "Counting your collateral...", "Picking your first mission..."],
+    ready: ["Scanning the air on your street...", "Counting your footprint...", "Picking your first mission..."],
     button: "Enter the city",
     loading: "Suiting up…",
     note: "",
@@ -303,7 +302,7 @@ export const LEGAL = {
     },
     {
       heading: "Family",
-      body: "If you join a household, other members see your name and your daily totals: lives kept and footprint. Electricity bills you add (units and dates, not the photo) apply to the whole household. They don't see your meals, trips or setup answers. Profiles you add for elders, children or pets can be seen and edited by everyone in the household. You can leave at any time.",
+      body: "If you join a household, other members see your name and your daily footprint totals. Electricity bills you add (units and dates, not the photo) apply to the whole household. They don't see your meals, trips or setup answers. Profiles you add for elders, children or pets can be seen and edited by everyone in the household. You can leave at any time.",
     },
     {
       heading: "How I use it",
@@ -333,7 +332,7 @@ export const LEGAL = {
     },
     {
       heading: "Not medical advice",
-      body: "Air quality, cigarette equivalents and Lives are planning guides, not medical advice. For breathing trouble or chest pain, get medical help. In an emergency in India, call 112.",
+      body: "Air quality and cigarette equivalents are planning guides, not medical advice. For breathing trouble or chest pain, get medical help. In an emergency in India, call 112.",
     },
     {
       heading: "Estimates",
@@ -359,10 +358,10 @@ export const SAMPLE_TEXT = {
 export const BRAND = { name: "EDITH", homeLabel: "EDITH home page" };
 
 export const NAV = {
-  home: { hero: "City", plain: "Home", href: "/app" },
-  air: { hero: "Airspace", plain: "Air Today", href: "/app/air" },
-  checkin: { hero: "Canon Event", plain: "Check-in", href: "/app/checkin" },
-  footprint: { hero: "Collateral", plain: "Footprint", href: "/app/footprint" },
+  home: { hero: "Base", plain: "Home", href: "/app" },
+  air: { hero: "Air Watch", plain: "Air Today", href: "/app/air" },
+  checkin: { hero: "Daily Check-in", plain: "Check-in", href: "/app/checkin" },
+  footprint: { hero: "Footprint", plain: "Footprint", href: "/app/footprint" },
   progress: { hero: "Ranks", plain: "Progress", href: "/app/progress" },
 };
 
@@ -383,7 +382,7 @@ export const HOME_TEXT = {
   youInitial: "Y",
   says: "EDITH says",
   alertTag: pair("Squad Alert", "Health alert"),
-  threatTag: pair("Threat level · AQI", "Air quality"),
+  threatTag: pair("Air level · AQI", "Air quality"),
   footprintTag: pair("My footprint", "My footprint"),
   footprintUnit: pair("kg CO₂ this month", "kg CO₂ this month"),
   headline: {
@@ -466,15 +465,6 @@ export const HOME_TEXT = {
   missionAccept: pair("Accept", "I'll do this"),
   missionDone: pair("Done!", "Done ✓"),
   missionLoading: "Picking today's mission…",
-  livesCount: {
-    hero: (safe: number) => `${safe} / 5 safe`,
-    plain: (safe: number) => `${safe} of 5 safe`,
-  },
-  hearts: (n: number) => (n === 1 ? "1 heart" : `${n} hearts`),
-  livesCost: ["Your usual routine will cost", "today."],
-  livesKeep: (n: number, walk: boolean, when: string, mode: Mode) =>
-    `${mode === "hero" ? "Shift" : "Move"} your ${walk ? "walk" : "time outside"} to ${when} and keep ${n} more.`,
-  livesSafe: "Your usual routine is safe today. Enjoy it.",
   billTitle: pair("New month!", "New month."),
   billText: pair("Snap your electricity bill. EDITH reads it.", "Add your electricity bill."),
   billButton: pair("Snap", "Add"),
@@ -483,7 +473,7 @@ export const HOME_TEXT = {
     plain: (n: number) => `${n}-day streak`,
   },
   streakSub: pair("Quick check-in · 30 sec", "Quick check-in · 30 sec"),
-  checkinButton: pair("Log today's Canon Event", "Do today's check-in"),
+  checkinButton: pair("Log today's check-in", "Do today's check-in"),
 };
 
 export const CHECK_SECTIONS = ["base", "patrol", "power", "fuel"] as const;
@@ -491,7 +481,7 @@ export const CHECK_SECTIONS = ["base", "patrol", "power", "fuel"] as const;
 export const RANKS_TEXT = {
   subtitle: pair("Your hero journey. Only you against your own start.", "Measured against your own start, never other people."),
   loadFailed: "Couldn't load your progress. Check your connection and try again.",
-  rankNames: ["Origin Story", "Friendly Neighbour", "Rooftop Runner", "Masked Vigilante", "City Guardian", "Multiverse Legend"],
+  rankNames: ["Origin Story", "Friendly Neighbour", "Rooftop Runner", "Masked Vigilante", "City Guardian", "Clean Air Legend"],
   level: (n: number) => `Level ${n}`,
   levelWord: "Level",
   currentRank: "Current rank",
@@ -639,18 +629,16 @@ export const CALCULATE = {
       ],
     },
     {
-      title: "Cigarettes and Lives",
+      title: "Cigarettes",
       points: [
         "Cigarettes: 24-hour average PM2.5 ÷ 22. Berkeley Earth found 22 µg/m³ for a day is about one cigarette.",
-        "Lives: you start with 5 a day. Each usual outdoor hour costs 0 in Good or Satisfactory air, 0.25 in Moderate, 0.5 in Poor, 1 in Very Poor and 1.5 in Severe.",
-        "On Very Poor or Severe days, indoors without a purifier costs 0.5 more.",
       ],
     },
     {
       title: "What these numbers are and aren't",
       points: [
         "They're estimates to help you plan, not measurements.",
-        "Cigarettes and Lives are guides to exposure, not medical advice. For breathing trouble or chest pain, get medical help.",
+        "Cigarettes are a guide to exposure, not medical advice. For breathing trouble or chest pain, get medical help.",
         "Your progress is only ever compared with your own start.",
       ],
     },
@@ -671,12 +659,6 @@ export const CALCULATE = {
 const hour12 = (h: number) => `${h % 12 === 0 ? 12 : h % 12}${h < 12 ? "A" : "P"}`;
 const monthName = (month: string, style: "long" | "short") =>
   new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-IN", { month: style, timeZone: "UTC" });
-const quarters = (n: number) => {
-  const whole = Math.floor(n);
-  const part = n - whole;
-  const mark = part >= 0.75 ? "¾" : part >= 0.5 ? "½" : part >= 0.25 ? "¼" : "";
-  return `${whole > 0 || !mark ? whole : ""}${mark}`;
-};
 
 export const BILL_TEXT = {
   title: pair("Got last month's bill?", "Got last month's bill?"),
@@ -702,7 +684,7 @@ export const AIR_TEXT = {
   refresh: "Refresh",
   loading: "Getting the air…",
   unavailable: "Air data is unavailable right now. Tap refresh to try again.",
-  nowTag: pair("Threat · AQI now", "Air now"),
+  nowTag: pair("Air now · AQI", "Air now"),
   mostly: (name: string) => `Mostly ${name}`,
   next24: " · next 24 hrs",
   worstLabel: "Worst",
@@ -711,26 +693,14 @@ export const AIR_TEXT = {
   tomorrow: "Tomorrow",
   tomorrowLine: (category: string, best: string | null) => (best ? `${category} overall · best ${best}` : `${category} overall`),
   today: " today",
-  livesCount: {
-    hero: (n: number) => `${n} / 5 lives`,
-    plain: (n: number) => `Lung Health ${n} of 5`,
-  },
   blockName: (block: keyof typeof OPTIONS.outdoor) => OPTIONS.outdoor[block].split(" · ")[0],
   blockTime: (block: keyof typeof OPTIONS.outdoor) => OPTIONS.outdoor[block].split(" · ")[1] ?? "",
   planned: " · planned",
-  cost: {
-    hero: (n: number) => (n === 0 ? "No loss" : `−${quarters(n)} ${n > 1 ? "lives" : "life"}`),
-    plain: (n: number) => (n === 0 ? "No loss" : `−${quarters(n)} ${n > 1 ? "hearts" : "heart"}`),
-  },
   indoorsAllDay: "You're mostly indoors today, so you're breathing less of it.",
   soFar: "Your day so far",
   allDay: "If out all day",
   cigarettesWord: (n: number) => (n === 1 ? "cigarette" : "cigarettes"),
   saved: (n: number) => `Your routine has saved you about ${n} ${n === 1 ? "cigarette's" : "cigarettes'"} worth so far.`,
-  wouldSave: {
-    hero: (when: string, n: number, walk: boolean) => `Moving your ${walk ? "walk" : "time outside"} to ${when} would save ${n} more ${n === 1 ? "life" : "lives"}.`,
-    plain: (when: string, n: number, walk: boolean) => `Moving your ${walk ? "walk" : "time outside"} to ${when} would save ${n} more ${n === 1 ? "heart" : "hearts"}.`,
-  },
   forAir: {
     hero: (category: string) => ` · for ${category} air`,
     plain: () => " today",
@@ -805,7 +775,7 @@ export const AIR_TEXT = {
 };
 
 export const CHECKIN_TEXT = {
-  title: pair("Today's Canon Event", "Daily check-in"),
+  title: pair("Today's Check-in", "Daily check-in"),
   close: "Close",
   back: "Back",
   count: {
@@ -813,7 +783,7 @@ export const CHECKIN_TEXT = {
     plain: (n: number, total: number) => `${n} of ${total}`,
   },
   stepNames: { meals: "Meals", travel: "Travel", energy: "Energy", deliveries: "Deliveries", outdoors: "Outdoors", mission: "Mission" },
-  intro: "Every small choice today is a canon event in your city's story.",
+  intro: "Every small choice today changes your city's air.",
   saveFailed: "Couldn't save your check-in. Check your connection and try again.",
   steps: {
     meals: { question: pair("What did you eat today?", "What did you eat today?"), hint: pair("We filled in your usual. Tap a row to change it.", "We've filled in your usual. Tap anything that was different."), hintEmpty: undefined },
@@ -875,17 +845,14 @@ export const CHECKIN_TEXT = {
   streak: (n: number) => `${n}-day streak`,
   done: {
     hero: {
-      sticker: "Canon Event · Logged",
+      sticker: "Check-in · Logged",
       title: "Today's story is written.",
       intro: "",
       streakSub: "+1 today. See you tomorrow.",
       recapTag: "Today's recap",
-      footprint: "Collateral today",
+      footprint: "Footprint today",
       mission: "Mission",
-      livesTag: "Lives",
-      kept: (n: number) => `${n} / 5 kept`,
-      livesNote: "Your lives show how much clean air you kept today. Every hour outside in Very Poor air costs one.",
-      button: "Back to the city",
+      button: "Back to Base",
     },
     plain: {
       sticker: "",
@@ -895,16 +862,13 @@ export const CHECKIN_TEXT = {
       recapTag: "",
       footprint: "Footprint today",
       mission: "Today's tip",
-      livesTag: "Lung Health",
-      kept: (n: number) => `${n} of 5 kept`,
-      livesNote: "Each heart is clean air you kept today. Every hour outside in very poor air costs one.",
       button: "Back to Home",
     },
   },
 };
 
 export const FOOTPRINT_TEXT = {
-  subtitle: "The damage your lifestyle leaves behind.",
+  subtitle: "The carbon your lifestyle leaves behind.",
   loadFailed: "Couldn't load your footprint. Check your connection and try again.",
   viewLabel: "Time period",
   thisMonth: "This month",
@@ -939,7 +903,7 @@ export const FOOTPRINT_TEXT = {
   },
   makeMission: pair("Make it a mission", "Make it today's tip"),
   missionSet: pair("Mission set!", "Added"),
-  trendTitle: pair("Collateral over 6 months", "Last 6 months"),
+  trendTitle: pair("Footprint over 6 months", "Last 6 months"),
   monthShort: (month: string) => monthName(month, "short"),
   billMark: pair("Bill ✓", "bill ✓"),
   estMark: pair("Est.", "est."),
@@ -971,11 +935,11 @@ export const HUB_TEXT = {
   loadFailed: "Couldn't load your check-ins. Check your connection and try again.",
   todayTag: "Today",
   doneToday: pair("Today's story is written.", "Check-in done."),
-  doneLine: (kg: string, lives: number, streak: number) => `≈ ${kg} kg CO₂ · ${lives} of 5 kept · ${streak}-day streak`,
+  doneLine: (kg: string, streak: number) => `≈ ${kg} kg CO₂ · ${streak}-day streak`,
   edit: "Change today's answers",
-  notYet: pair("Today's Canon Event is waiting.", "You haven't checked in today."),
+  notYet: pair("Today's check-in is waiting.", "You haven't checked in today."),
   notYetLine: (streak: number) => (streak > 0 ? `Keep your ${streak}-day streak going. 30 seconds.` : "It only takes 30 seconds."),
-  start: pair("Log today's Canon Event", "Do today's check-in"),
+  start: pair("Log today's check-in", "Do today's check-in"),
   weekTag: "Last 7 days",
   fillDay: (day: string) => `Fill in ${day}`,
   lateNote: "Missed a day? You can fill it in up to 2 days late. Tap the +.",
@@ -1018,7 +982,6 @@ export const FAMILY_TEXT = {
   joinFailed: "That invite didn't work. Check the link and try again.",
   joinNeeded: "Paste your invite link or code first.",
   signInFailed: "Google sign-in didn't work. Please try again.",
-  heartsAlt: (n: number) => `${n} of 5 kept`,
   alerts: {
     insideTill: (hour: string, label: string) => `Stay inside till ${hour.includes("M") ? hour : `${hour} ${label.slice(-2)}`}.`,
     insideToday: "Stay inside today.",
@@ -1064,7 +1027,7 @@ export const FAMILY_TEXT = {
   addTitle: pair("Add a profile", "Add a profile"),
   editProfileTitle: "Edit profile",
   addSub: pair(
-    "For someone who doesn't use the app. EDITH estimates their alerts and lives from this.",
+    "For someone who doesn't use the app. EDITH estimates their alerts from this.",
     "For someone who doesn't use the app. Their alerts are estimated from this.",
   ),
   typeLabel: "Type of profile",
@@ -1085,22 +1048,6 @@ export const FAMILY_TEXT = {
   saveName: "Save",
   aqiToday: (aqi: number) => ` · AQI ${aqi} today`,
   aqiTodayPlain: (aqi: number) => `AQI ${aqi} today`,
-  livesTitle: pair("Everyone's lives today", "Everyone's Lung Health today"),
-  noCheckin: "No check-in yet",
-  sheetTitle: {
-    hero: (name: string) => (name === "You" ? "Your lives" : `${name}'s lives`),
-    plain: (name: string) => `${name} · Lung Health`,
-  },
-  sheetCount: {
-    hero: (n: number) => `${n} / 5`,
-    plain: (n: number) => `${n} of 5`,
-  },
-  trail: "Where they went",
-  fromYourCheckin: "From your check-in and today's air.",
-  predicted: "Predicted from your usual routine and today's air.",
-  fromTheirCheckin: (name: string) => `From ${name}'s check-in and today's air. Details stay private.`,
-  notCheckedIn: (name: string) => `${name} hasn't checked in today. Details stay private.`,
-  estimated: (name: string, pet: boolean) => `Estimated from ${name}'s usual ${pet ? "walks" : "routine"}.`,
   co2Tag: " · CO₂ footprint",
   thisMonth: "kg CO₂ this month",
   diff: (kg: number, less: boolean) => `${kg} kg ${less ? "less" : "more"}`,
@@ -1209,12 +1156,7 @@ export const ASSISTANT_TEXT = {
     hero: (when: string) => `Go Time ${when}`,
     plain: (when: string) => `Best ${when}`,
   },
-  heartsAlt: (n: number) => `${n} of 5 kept`,
-  personCount: {
-    hero: (n: number) => `${n}/5`,
-    plain: (n: number) => `${n} of 5`,
-  },
-  footprintHead: pair("Your collateral · this month (kg CO₂)", "Your footprint this month, kg CO₂"),
+  footprintHead: pair("Your footprint · this month (kg CO₂)", "Your footprint this month, kg CO₂"),
   tipSave: (kg: string, inr: number) =>
     `Saves ${kg} kg CO₂${inr >= 1 ? ` and ₹${Math.round(inr)}` : inr <= -1 ? `, costs about ₹${Math.round(-inr)} more` : ""}`,
   tipAccept: pair("Accept as today's mission", "Make it today's tip"),

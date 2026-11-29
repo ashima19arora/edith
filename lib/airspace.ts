@@ -4,7 +4,6 @@ import { categoryFor, headlineAqi, hourlyIndex, subIndex } from "./aqi";
 import { GO_TIME, OUTDOOR_HOURS_PER_BLOCK, TIME_BLOCK_HOURS } from "./factors";
 import { isBad, windowLabel, type GoTimeInfo } from "./home";
 import { AIR_TEXT } from "./labels";
-import { blockLoss } from "./lives";
 import type { AqiCategory, HourlyAir, Mode, Pollutant, SetupAnswers, TimeBlock } from "./types";
 
 const hourOf = (time: string) => Number(time.slice(11, 13));
@@ -116,19 +115,6 @@ export function weekTrend(hours: HourlyAir[], nowIndex: number, today: string): 
   if (recent > earlier * 1.05) return "worse";
   if (recent < earlier * 0.95) return "better";
   return "same";
-}
-
-export interface TimelineRow {
-  block: TimeBlock;
-  planned: boolean;
-  cost: number;
-}
-
-export function timelineRows(blocks: TimeBlock[], day: HourlyAir[], now: string): TimelineRow[] {
-  const hour = hourOf(now);
-  return [...new Set(blocks)]
-    .sort((a, b) => TIME_BLOCK_HOURS[a][0] - TIME_BLOCK_HOURS[b][0])
-    .map((block) => ({ block, planned: hour < TIME_BLOCK_HOURS[block][0], cost: blockLoss(block, day) }));
 }
 
 // The hours of the day a user is likely outside, up to now, for the "so far" cigarette count.

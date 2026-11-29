@@ -1,4 +1,4 @@
-// The logic behind Collateral / My Footprint.
+// The logic behind Footprint / My Footprint.
 
 import type { Mission, MissionContext, Saving } from "@/config/missions";
 import { billForMonth, monthToDate, totalKg } from "./footprint";

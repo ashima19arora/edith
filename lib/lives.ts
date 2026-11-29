@@ -1,4 +1,4 @@
-import { categoryFor, hourlyIndex } from "./aqi";
+import { hourlyIndex } from "./aqi";
 import {
   LIVES_LOST_INDOORS,
   LIVES_LOST_PER_OUTDOOR_HOUR,
@@ -50,8 +50,3 @@ export function livesKept(lost: number): number {
   return Math.max(0, LIVES_PER_DAY - lost);
 }
 
-// Morning prediction from the usual routine. Pass today's AQI as `dayAqi`.
-export function predictedLivesLost(day: HourlyAir[], setup: SetupAnswers, dayAqi: number): number {
-  const blocks = [...setup.outdoorBlocks, ...exerciseBlocks(setup.exercise)];
-  return livesLost(day, blocks, setup.purifier, categoryFor(dayAqi));
-}

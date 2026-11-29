@@ -25,7 +25,6 @@ import { ThemeRoot, useMode } from "@/lib/theme";
 import type { AqiCategory, Bill, Checkin, Meal, MissionStatus, SetupAnswers, TimeBlock, TravelMode, Trip } from "@/lib/types";
 import { BackIcon, SpiderIcon } from "./art";
 import { CheckinHub } from "./checkin-hub";
-import { Heart } from "./heart";
 
 const MEALS: Meal[] = ["veg", "veg-dairy", "egg", "chicken", "fish", "mutton", "skipped"];
 const MODES = Object.keys(OPTIONS.mode) as TravelMode[];
@@ -219,7 +218,6 @@ function CheckinFlow({ account, setup, checkins, bills, mission, air, date }: Lo
 
   if (done) {
     const copyDone = TEXT.done[mode];
-    const safe = Math.floor(done.checkin.livesKept);
     return (
       <main className="screen ci-done halftone">
         {mode === "hero" && (
@@ -240,14 +238,6 @@ function CheckinFlow({ account, setup, checkins, bills, mission, air, date }: Lo
             {copyDone.recapTag && <p className="recap-sticker">{copyDone.recapTag}</p>}
             <p className="recap-row"><span>{copyDone.footprint}</span><strong>≈ {totalKg(done.checkin.co2Breakdown).toFixed(1)} {TEXT.kgUnit}</strong></p>
             {mission && <p className="recap-row"><span>{copyDone.mission}</span><strong>{TEXT.missionAnswers[done.checkin.missionStatus ?? "no"]}</strong></p>}
-          </div>
-          <div className="ci-lives">
-            <p className="ci-lives-head">
-              <span className="ctag">{copyDone.livesTag}</span>
-              <span className="ci-lives-count">{copyDone.kept(safe)}</span>
-            </p>
-            <div className="hearts">{Array.from({ length: 5 }, (_, i) => <Heart key={i} mode={mode} safe={i < safe} />)}</div>
-            <p className="ci-lives-note">{copyDone.livesNote}</p>
           </div>
         </div>
         <footer className="screen-foot">

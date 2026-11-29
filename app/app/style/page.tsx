@@ -18,7 +18,6 @@ function HeroPreview() {
         <b className="red">312</b>
         <b className="blue">142</b>
       </div>
-      <div className="preview-hearts"><i /><i /><i className="empty" /></div>
     </div>
   );
 }
