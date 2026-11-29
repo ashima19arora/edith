@@ -199,7 +199,7 @@ describe("plan", () => {
     const plan = planBill({ bill, checkins: [], setup, today, calibration: 1 })!;
     const share = monthShare("2026-10-01", "2026-10-30");
     expect(plan).toMatchObject({ cycleStart: "2026-10-01", cycleEnd: "2026-10-30", remaining: 18, soFar: 96, projected: 240, subsidy: "assumed" });
-    expect(plan.limit).toEqual({ units: 200 * share, kind: "free" });
+    expect(plan.limit).toEqual({ units: 200 * share, nominal: 200, kind: "free" });
     expect(plan.over).toBeCloseTo(240 - 200 * share);
     expect(plan.projectedInr).toBeCloseTo(computeBill(240, { share, subsidy: true }).total);
     expect(plan.extraInr).toBeCloseTo(plan.projectedInr); // Under the free limit the bill would be 0
@@ -238,6 +238,7 @@ describe("plan", () => {
     expect(plan.limit?.kind).toBe("free");
     expect(plan.over).toBeLessThan(0);
     expect(plan.extraInr).toBe(0);
+    expect(plan.dailyTarget).toBeNull(); // 50 under is far from the limit: no target to nag about
   });
 
   it("moves on one cycle, but won't plan from an old bill", () => {

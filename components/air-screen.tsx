@@ -18,14 +18,17 @@ import {
 import type { FamilyProfile } from "@/lib/family";
 import { loadHousehold } from "@/lib/family-store";
 import { nextGoTime } from "@/lib/home";
-import { AIR_TEXT as TEXT, LABELS, TIPS_TEXT } from "@/lib/labels";
+import { HEARTS, heartsToday } from "@/lib/hearts";
+import { AIR_TEXT as TEXT, HEARTS_TEXT, LABELS, TIPS_TEXT } from "@/lib/labels";
 import { exerciseBlocks } from "@/lib/lives";
 import { getAccount, storeFor } from "@/lib/storage";
 import { nowIST } from "@/lib/time";
 import { useMode } from "@/lib/theme";
 import type { Checkin, Mode, SetupAnswers } from "@/lib/types";
 import { AppShell } from "./app-shell";
+import { Heart } from "./heart";
 import { PersonalTipList, usePersonalTips } from "./personal-tips";
+import { AirPlaceBar, useAirPlace } from "./air-place";
 
 const SCALE: [string, number][] = [["a", 10], ["b", 10], ["c", 20], ["d", 20], ["e", 20], ["f", 20]];
 const slug = (category: string) => category.replace(" ", "-").toLowerCase();
@@ -143,18 +146,35 @@ export function AirScreen() {
           .then((house) => setProfiles(house?.profiles ?? []))
           .catch(() => setProfiles([]));
       }
-      setResult(await loadAir(saved));
-      setCheckedAt(Date.now());
     }
     load();
   }, [router]);
 
+  // The air where you are, or home's when you're near home or have chosen to see it.
+  const place = useAirPlace(setup);
+  const placeLat = place?.lat ?? null;
+  const placeLng = place?.lng ?? null;
+  const ready = !!place;
+
   const refresh = useCallback(async () => {
-    if (!setup) return;
+    if (!ready) return;
     setSpinning(true);
-    setResult(await loadAir(setup));
+    setResult(await loadAir({ location: { lat: placeLat, lng: placeLng } }));
     setCheckedAt(Date.now());
-  }, [setup]);
+  }, [ready, placeLat, placeLng]);
+
+  useEffect(() => {
+    if (!ready) return;
+    let live = true;
+    loadAir({ location: { lat: placeLat, lng: placeLng } }).then((found) => {
+      if (!live) return;
+      setResult(found);
+      setCheckedAt(Date.now());
+    });
+    return () => {
+      live = false;
+    };
+  }, [ready, placeLat, placeLng]);
 
   const today = nowIST();
   const air = result?.air ?? null;
@@ -172,13 +192,16 @@ export function AirScreen() {
 
   const logged = checkins.find((c) => c.date === today.date);
   const blocks = setup ? logged?.outdoorBlocks ?? [...setup.outdoorBlocks, ...exerciseBlocks(setup.exercise)] : [];
+  const hearts = air ? heartsToday(blocks, dayHours, today.time) : null;
   const allDay = air?.pm25Mean != null ? cigarettesOutAllDay(air.pm25Mean) : null;
   const elapsed = dayHours.filter((h) => h.time <= today.time);
   const soFar = setup && air ? cigarettesSoFar(elapsed, outdoorHoursSoFar(blocks, today.time), setup.purifier) : null;
-  const personal = usePersonalTips(setup, checkins, profiles, today.time);
+  // Away from home, advice about home (family, pets, purifier, commute) would use the wrong air.
+  const away = !!place?.away && !place.showingHome;
+  const personal = usePersonalTips(setup, checkins, profiles, today.time, { lat: placeLat, lng: placeLng }, away);
   const covered = new Set(personal.map((t) => TIPS_TEXT.covers[t.kind]).filter(Boolean));
-  const tips = air && setup ? defenceTips(mode, air.category, setup, go).filter((t) => !t.id || !covered.has(t.id)) : [];
-  const area = setup?.location.area.startsWith("Using") ? TEXT.yourLocation : setup?.location.area;
+  const tips = air && setup ? defenceTips(mode, air.category, setup, go).filter((t) => (!t.id || !covered.has(t.id)) && !(away && t.tag)) : [];
+  const area = place?.area.startsWith("Using") ? TEXT.yourLocation : place?.area;
   const main = air ? pollutants[0]?.id ?? "pm25" : "pm25";
   const headlineMain = (air?.mainPollutant ?? main) as keyof typeof TEXT.pollutants;
 
@@ -193,6 +216,7 @@ export function AirScreen() {
             </button>
           )}
         </header>
+        <AirPlaceBar place={place} />
         <div className="air-updated">
           <p>
             {area}
@@ -270,8 +294,33 @@ export function AirScreen() {
               <section className="card damage-card">
                 <div className="damage-head">
                   <p className="ctag">{LABELS.exposure[mode]}{mode === "hero" ? TEXT.today : ""}</p>
+                  {hearts && <span className="damage-count">{LABELS.hearts[mode]} {HEARTS_TEXT.count[mode](hearts.safe)}</span>}
                 </div>
-                {blocks.length === 0 && <p className="damage-note">{TEXT.indoorsAllDay}</p>}
+                {hearts && (
+                  <div className="hearts" role="img" aria-label={HEARTS_TEXT.aria(hearts.safe)}>
+                    {Array.from({ length: HEARTS }, (_, i) => <Heart key={i} mode={mode} safe={i < hearts.safe} />)}
+                  </div>
+                )}
+                {hearts && hearts.rows.length > 0 ? (
+                  <ul className="damage-rows">
+                    {hearts.rows.map((row) => (
+                      <li key={row.block}>
+                        <span>
+                          <strong>{TEXT.blockName(row.block)}</strong>
+                          <small>
+                            {TEXT.blockTime(row.block)}
+                            {row.planned ? TEXT.planned : ""}
+                            {row.aqi !== null ? ` · ${HEARTS_TEXT.rowAqi(row.aqi)}` : ""}
+                          </small>
+                        </span>
+                        <b>{row.lost ? HEARTS_TEXT.rowLost : HEARTS_TEXT.rowSafe}</b>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="damage-note">{TEXT.indoorsAllDay}</p>
+                )}
+                <p className="damage-note damage-rule">{HEARTS_TEXT.rule}</p>
                 {soFar !== null && allDay !== null && (
                   <>
                     <div className="ciggy-tiles">

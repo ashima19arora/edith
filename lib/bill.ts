@@ -237,9 +237,13 @@ export const MISREAD_AT = 3;
 export type LimitKind = "free" | "capped" | "slab";
 
 export interface Limit {
-  units: number;
+  units: number; // Prorated to this cycle's days
+  nominal: number; // The monthly figure people know, e.g. 200
   kind: LimitKind;
 }
+
+// A daily target only helps when the cycle is over the limit or within this share of it.
+const TARGET_NEAR = 0.15;
 
 export type CutKind = "acSetting" | "acHour" | "geyser" | "heater";
 
@@ -317,13 +321,15 @@ export function planBill({ bill, checkins, setup, today, calibration }: PlanInpu
     .filter((s) => s.upTo !== null)
     .map((s) => ({
       units: s.upTo! * share,
+      nominal: s.upTo!,
       kind: subsidy === "no" ? "slab" : s.upTo === DELHI_SUBSIDY.freeUpTo ? "free" : s.upTo === DELHI_SUBSIDY.capUpTo ? "capped" : "slab",
     }));
   // The lowest limit still within reach that the cycle is heading over; else the next one above.
   const limit = edges.find((l) => soFar < l.units && projected > l.units) ?? edges.find((l) => l.units >= projected) ?? null;
   const over = limit ? projected - limit.units : 0;
   const extraInr = limit && over > 0 ? cost(projected) - cost(limit.units) : 0;
-  const dailyTarget = limit && remaining > 0 && soFar < limit.units ? (limit.units - soFar) / remaining : null;
+  const close = limit !== null && (over > 0 || -over < limit.units * TARGET_NEAR);
+  const dailyTarget = limit && close && remaining > 0 && soFar < limit.units ? (limit.units - soFar) / remaining : null;
 
   const cuts = cutsFor(setup, inCycle.length ? inCycle : checkins.slice(-14), today, calibration, remaining)
     .map((c) => ({ ...c, inr: cost(projected) - cost(projected - c.units) }))

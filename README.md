@@ -23,7 +23,7 @@
 
 ## The problem
 
-*Every city has a villain. Delhi's is invisible, and the apps we have only tell you its name.*
+*Every city has a danger in its air. Delhi's is invisible, and the apps we have only tell you its name.*
 
 Air pollution takes about **8 years** off a Delhi resident's life ([AQLI 2025, University of Chicago](https://aqli.epic.uchicago.edu/)).
 
@@ -42,9 +42,10 @@ EDITH tracks both and shows you the first change worth making.
 | Damage taken | Damage dealt |
 | --- | --- |
 | Live AQI on India's own CPCB scale | Your carbon footprint, from a 30-second daily check-in |
-| Today's damage to your lungs, as cigarettes' worth of smoke | Kept accurate by your monthly electricity bill |
+| Today's damage to your lungs, as cigarettes' worth of smoke and five Lung Health hearts | Your electricity bill decoded, checked against the DERC tariff, and planned around the subsidy limits |
 | A safe window for your walk, so it does your lungs good instead of harm | The biggest part of your footprint, named: your commute, your AC or your food |
-| Alerts for parents, children and pets | Cuts that fit your life, in kg CO2 and rupees |
+| Tips timed to your commute, workout and family, from the hourly forecast | Cuts that fit your life, in kg CO2 and rupees |
+| Alerts for parents, children and pets, and the air wherever you travel | |
 
 ## Features
 
@@ -59,6 +60,12 @@ EDITH tracks both and shows you the first change worth making.
 <p align="center">
   <img src="public/landing/readme-features.jpg" width="100%" alt="Six features: know when to step out, a 30-second check-in, your biggest source, daily streaks, your whole family, and ask EDITH">
 </p>
+
+**Your bill, decoded.** Snap your electricity bill and EDITH reads every charge, explains it in a line, and checks it against the DERC tariff. It then tells you where this month is heading: *"If you keep going like this, you'll use ~240 units, a bill of about ₹185. That's 40 over the 200 free-units limit, which costs ~₹185 more."* One bill updates the footprint for the whole household.
+
+**Tips that know your day.** Instead of "keep windows shut", EDITH combines your commute, workout, family and pets with the hourly forecast: *"Your 9 am metro ride tomorrow hits AQI ~320. Leaving at 7 am cuts your exposure by ~53%."* Every figure comes from EDITH's own maths; Gemini only rewords the sentence, and a reworded line is dropped if any number changes.
+
+**Home stays home when you travel.** Your home drives the commute, footprint and bill. With your permission, the air screens follow where you are, and that spot stays on your device.
 
 **Built for India, not adapted for it.** CPCB's AQI scale, India's own grid emission factor, Delhi Metro fares, LPG cylinders, autos and two-wheelers, dal and paneer. EDITH never suggests something that doesn't fit your life, so every tip is one you could actually follow tomorrow.
 
@@ -75,13 +82,18 @@ EDITH tracks both and shows you the first change worth making.
 | Domestic flights | 0.121 kg CO2 per passenger-km | [India GHG Program](https://indiaghgp.org/sites/default/files/AIR%20Transport%20Emission.pdf) |
 | Bus and car in Delhi | 29 g per passenger-km, 144 g per car-km | [TERI](https://teriin.org/sites/default/transport/Per_passenger_emission_in_Delhi_Different_Modes.pdf) |
 | Parcel delivery | 285 g CO2 per delivery in India | [Stand.earth](https://stand.earth/wp-content/uploads/2022/07/SRG_Last_Mile-FINAL.pdf) |
+| Electricity tariff | Slabs, fixed charges, 8% and 7% surcharges | [DERC tariff schedule FY 2021-22](https://www.bsesdelhi.com/documents/55701/92678/Tariff_Schedule_for_FY_2021_22.pdf/e862f0b1-cbfe-2f63-84b1-e478c5021a0e?t=1633426006962), still in force |
+| Electricity tax | 5% on energy charges and their surcharges | [BSES Citizen's Charter](https://www.bsesdelhi.com/documents/55701/92585/citizens-charter.pdf) |
+| Delhi subsidy | Whole bill up to 200 units, up to ₹800 up to 400, opt-in | [Power Department, GNCTD](https://solar.delhi.gov.in/public/assets/solar/for-more-information.pdf), [BSES](https://www.bsesdelhi.com/web/brpl/faq) |
+| AC temperature | About 6% less electricity per °C warmer | [Ministry of Power](https://pib.gov.in/PressReleasePage.aspx?PRID=1598508) |
 
-These are estimates to help you plan, not measurements or medical advice. Some factors, such as the Metro, international flights and big purchases, are my own working estimates. All of them are labelled in [`lib/factors.ts`](lib/factors.ts).
+These are estimates to help you plan, not measurements or medical advice. Some factors, such as the Metro, international flights and big purchases, are my own working estimates. All of them are labelled in [`lib/factors.ts`](lib/factors.ts); the tariff is in [`config/tariff-delhi.ts`](config/tariff-delhi.ts) and the routine assumptions behind tips in [`config/routine.ts`](config/routine.ts).
 
 ## Next up
 
 EDITH's next steps focus on two things: replacing estimates with real measurements, and making the daily habit take even less effort.
 
+- **A forecast model of our own.** Tips read the forecast through one function, `getHourlyForecast`, so a custom model can replace Open-Meteo's numbers without changing anything else.
 - **Air readings from CPCB stations.** Show your nearest CPCB monitoring station beside EDITH's modelled number, using the hourly data published on data.gov.in. Open-Meteo stays for the forecast, since stations only report the present.
 - **Indoor air sensor.** A home-built ESP32 with a PM2.5 sensor costs about ₹2,000–3,000 and shows real indoor air and how much your purifier helps, without depending on any purifier brand's app.
 - **Smart plugs for the AC.** Plugs with energy monitoring give real kWh for the biggest appliance, which replaces the AC-hours estimate.

@@ -7,7 +7,7 @@ interface Point {
   longitude: number;
 }
 
-function straightLineKm(aLat: number, aLng: number, bLat: number, bLng: number): number {
+export function straightLineKm(aLat: number, aLng: number, bLat: number, bLng: number): number {
   const rad = Math.PI / 180;
   const dLat = (bLat - aLat) * rad;
   const dLng = (bLng - aLng) * rad;

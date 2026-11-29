@@ -53,6 +53,7 @@ export interface TipInput {
   checkins: Checkin[];
   profiles: FamilyProfile[];
   now: string; // "YYYY-MM-DDTHH:00", IST
+  away?: boolean; // Travelling: the forecast isn't home's, so only tips about you, not home, apply
 }
 
 // Riding inside a metro, bus or closed car takes in less of the outside air, so those tips rank lower.
@@ -81,11 +82,13 @@ function dayFor(now: string, hour: number): { day: TipDay; date: string } {
 }
 
 // The cleanest hour in a range, and the tip if moving there is worth it.
-function bestMove(forecast: ForecastHour[], date: string, usualHour: number, from: number, to: number) {
+// `now` keeps today's suggestions to hours still to come.
+function bestMove(forecast: ForecastHour[], date: string, usualHour: number, from: number, to: number, now: string) {
   const usual = at(forecast, date, usualHour);
   if (!usual || usual.aqi < TIP_THRESHOLDS.badAqi) return null;
+  const earliest = date === now.slice(0, 10) ? hourOf(now) + 1 : 0;
   let best: ForecastHour | undefined;
-  for (let h = Math.max(0, from); h <= Math.min(23, to); h++) {
+  for (let h = Math.max(0, from, earliest); h <= Math.min(23, to); h++) {
     const hour = at(forecast, date, h);
     if (hour && (!best || (hour.pm25 ?? hour.aqi) < (best.pm25 ?? best.aqi))) best = hour;
   }
@@ -124,7 +127,7 @@ function commuteTip({ setup, forecast, checkins, now }: TipInput): MoveTip | nul
   for (const { leg, hour } of legs) {
     const { day, date } = dayFor(now, hour);
     if (!commutesOn(setup, date)) continue;
-    const move = bestMove(forecast, date, hour, hour - COMMUTE_SHIFT.earlier, hour + COMMUTE_SHIFT.later);
+    const move = bestMove(forecast, date, hour, hour - COMMUTE_SHIFT.earlier, hour + COMMUTE_SHIFT.later, now);
     if (!move) continue;
     const weight = EXPOSED.includes(setup.trip.mode) ? 1.2 : 1;
     const tip: MoveTip = { kind: "commute", day, leg, mode: setup.trip.mode, ...move, score: move.cut * weight };
@@ -140,7 +143,7 @@ function exerciseTip({ setup, forecast, now }: TipInput): MoveTip | null {
   for (const exercise of kinds) {
     const hour = EXERCISE_HOUR[exercise];
     const { day, date } = dayFor(now, hour);
-    const move = bestMove(forecast, date, hour, DAYLIGHT.from, DAYLIGHT.to);
+    const move = bestMove(forecast, date, hour, DAYLIGHT.from, DAYLIGHT.to, now);
     if (!move) continue;
     const tip: MoveTip = { kind: "exercise", day, exercise, ...move, score: move.cut * 1.1 }; // Breathing hard takes in more
     if (!best || tip.score > best.score) best = tip;
@@ -151,7 +154,7 @@ function exerciseTip({ setup, forecast, now }: TipInput): MoveTip | null {
 function dogTip({ setup, forecast, profiles, now }: TipInput): MoveTip | null {
   if (setup.pets.dog <= 0) return null;
   const { day, date } = dayFor(now, DOG_WALK_HOUR);
-  const move = bestMove(forecast, date, DOG_WALK_HOUR, DAYLIGHT.from, DAYLIGHT.to);
+  const move = bestMove(forecast, date, DOG_WALK_HOUR, DAYLIGHT.from, DAYLIGHT.to, now);
   if (!move) return null;
   const names = profiles.filter((p) => p.kind === "pet" && p.petType === "dog").map((p) => p.name);
   return { kind: "dog", day, ...move, name: names.length === 1 ? names[0] : undefined, score: move.cut * 0.8 };
@@ -185,7 +188,8 @@ function purifierTip({ setup, forecast, profiles, now }: TipInput): PurifierTip 
 // The few tips that apply to this home and are worth acting on, best first.
 export function personalTips(input: TipInput): PersonalTip[] {
   if (input.forecast.length === 0) return [];
-  return [commuteTip(input), exerciseTip(input), purifierTip(input), dogTip(input)]
+  const rules = input.away ? [exerciseTip(input)] : [commuteTip(input), exerciseTip(input), purifierTip(input), dogTip(input)];
+  return rules
     .filter((t): t is PersonalTip => t !== null)
     .sort((a, b) => b.score - a.score)
     .slice(0, TIP_THRESHOLDS.maxTips);

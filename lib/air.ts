@@ -1,6 +1,6 @@
 // Fetches the air for a user, keeping the last good reading so a failed request doesn't blank the screen.
 
-import type { AqiCategory, HourlyAir, SetupAnswers } from "./types";
+import type { AqiCategory, HourlyAir } from "./types";
 
 export interface AirData {
   aqi: number;
@@ -17,29 +17,33 @@ export interface AirResult {
 
 const AIR_KEY = "edith.lastAir";
 
-function lastGoodAir(): { air: AirData; at: number } | null {
+// One backup per place (to about a kilometre), so a failed request never shows another city's air.
+function lastGoodAir(place: string): { air: AirData; at: number; place?: string } | null {
   try {
-    return JSON.parse(localStorage.getItem(AIR_KEY) ?? "null");
+    const saved = JSON.parse(localStorage.getItem(AIR_KEY) ?? "null");
+    return saved && (saved.place ?? "") === place ? saved : null;
   } catch {
     return null;
   }
 }
 
-export async function loadAir(setup: SetupAnswers): Promise<AirResult> {
-  const { lat, lng } = setup.location;
+// Pass setup for home's air, or an AirPlace from lib/where for the air where you are.
+export async function loadAir(place: { location: { lat: number | null; lng: number | null } }): Promise<AirResult> {
+  const { lat, lng } = place.location;
   const query = lat != null && lng != null ? `?lat=${lat}&lng=${lng}` : "";
+  const placeKey = lat != null && lng != null ? `${lat.toFixed(2)},${lng.toFixed(2)}` : "";
   try {
     const response = await fetch(`/api/air${query}`);
     if (!response.ok) throw new Error("Air unavailable");
     const air = (await response.json()) as AirData;
     try {
-      localStorage.setItem(AIR_KEY, JSON.stringify({ air, at: Date.now() }));
+      localStorage.setItem(AIR_KEY, JSON.stringify({ air, at: Date.now(), place: placeKey }));
     } catch {
       // Storage full: the fresh reading still works, there's just no backup
     }
     return { air, staleAt: null };
   } catch {
-    const saved = lastGoodAir();
+    const saved = lastGoodAir(placeKey);
     return { air: saved?.air ?? null, staleAt: saved?.at ?? null };
   }
 }

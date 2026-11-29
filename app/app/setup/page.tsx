@@ -7,7 +7,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BackIcon, CameraIcon, CheckIcon, CornerWeb, PinIcon, SpiderIcon } from "@/components/art";
 import { Choice, FieldLabel, MultiChoice, optionsOf, PetRow, Stepper } from "@/components/setup-controls";
-import { estimateTripKm, placeFromLookup } from "@/lib/distance";
+import { estimateTripKm } from "@/lib/distance";
+import { placeName } from "@/lib/place";
 import { FINISH, OPTIONS, SECTION_NAMES, SETUP_TEXT as TEXT, STEP_COPY } from "@/lib/labels";
 import {
   AREAS,
@@ -55,20 +56,6 @@ async function geocode(name: string) {
     results?: { name: string; admin1?: string; latitude: number; longitude: number }[];
   };
   return data.results ?? [];
-}
-
-// Names the device's current spot. Free and keyless, and only allowed from the browser. Null if it fails.
-async function placeName(lat: number, lng: number): Promise<string | null> {
-  try {
-    const response = await fetch(
-      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`,
-      { signal: AbortSignal.timeout(8000) },
-    );
-    if (!response.ok) return null;
-    return placeFromLookup(await response.json());
-  } catch {
-    return null;
-  }
 }
 
 interface StepProps {

@@ -6,7 +6,8 @@ import { buildCheckin, challengeXp, currentCalibration, estimatedMonthUnits, isU
 import { SPEED_KMH, XP } from "./factors";
 import { isWinter } from "./footprint";
 import { typicalDay } from "./home";
-import type { Bill, Checkin, HourlyAir, Meal, OneOff, SetupAnswers, TimeBlock, Trip } from "./types";
+import { computeBill } from "./bill";
+import type { Bill, BillDetails, Checkin, HourlyAir, Meal, OneOff, SetupAnswers, TimeBlock, Trip } from "./types";
 
 export interface SampleData {
   setup: SetupAnswers;
@@ -46,6 +47,33 @@ const SETUP: SetupAnswers = {
   ordersPerWeek: "1-3",
   flights: { domestic: "0", international: "0" }, // The one flight is logged as a one-off below
 };
+
+// Charge lines for a sample bill, worked out from the real tariff so Decode and Check have something to
+// show. The PPAC rate and the load are illustrative, like the rest of the sample.
+const SAMPLE_PPAC_RATE = 0.2;
+const SAMPLE_LOAD_KW = 3;
+
+function sampleBillDetails(units: number, month: string): BillDetails {
+  const bill = computeBill(units, { loadKw: SAMPLE_LOAD_KW, discom: "BRPL", ppacRate: SAMPLE_PPAC_RATE, subsidy: true });
+  const money = (n: number) => Math.round(n * 100) / 100;
+  const [year, m] = month.split("-").map(Number);
+  return {
+    discom: "BRPL",
+    category: "Domestic",
+    sanctionedLoadKw: SAMPLE_LOAD_KW,
+    energyCharges: money(bill.energy),
+    fixedCharges: money(bill.fixed),
+    ppac: money(bill.ppac),
+    deficitSurcharge: money(bill.deficitSurcharge),
+    pensionSurcharge: money(bill.pensionSurcharge),
+    electricityTax: money(bill.tax),
+    otherCharges: null,
+    subsidy: bill.subsidy > 0 ? money(bill.subsidy) : null,
+    arrears: null,
+    totalPayable: money(bill.total),
+    dueDate: new Date(Date.UTC(year, m, 15)).toISOString().slice(0, 10),
+  };
+}
 
 function addDays(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
@@ -135,12 +163,8 @@ export function buildSampleData(today: string): SampleData {
       const billIndex = billMonths.indexOf(month);
       const estimate = billIndex >= 0 ? estimatedMonthUnits(month, checkins, SETUP) : null;
       if (estimate) {
-        bills.push({
-          periodStart: `${month}-01`,
-          periodEnd: monthEnd(month),
-          units: Math.round(estimate * BILL_VS_ESTIMATE[billIndex]),
-          source: "manual",
-        });
+        const units = Math.round(estimate * BILL_VS_ESTIMATE[billIndex]);
+        bills.push({ periodStart: `${month}-01`, periodEnd: monthEnd(month), units, source: "photo", details: sampleBillDetails(units, month) });
         xp.push({ date, kind: "bill", xp: XP.bill });
         calibration = currentCalibration(bills, checkins, SETUP);
       }

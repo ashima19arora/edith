@@ -102,6 +102,10 @@ describe("personal tips", () => {
     expect(TIPS_TEXT.dog(dog)).toBe("Walk Eva at 6 am tomorrow, the cleanest hour (AQI ~150, against ~320 at 6 pm).");
   });
 
+  it("keeps only tips about you while travelling", () => {
+    expect(tips({ away: true }).map((t) => t.kind)).toEqual(["exercise"]);
+  });
+
   it("says nothing on a clean day, or with no forecast", () => {
     expect(tips({ forecast: day(TOMORROW, () => 80) })).toEqual([]);
     expect(tips({ forecast: [] })).toEqual([]);
@@ -123,6 +127,13 @@ describe("personal tips", () => {
     const week = ["2026-10-30", "2026-10-31", "2026-11-01", "2026-11-02"].map((d) => checkin(d, ["early", "night"]));
     expect(usualBlocks(setup, week, "2026-11-03").sort()).toEqual(["early", "night"]);
     expect(usualBlocks(setup, week.slice(0, 2), "2026-11-03")).toEqual(["morning", "evening"]);
+  });
+
+  it("never suggests an hour that's already gone today", () => {
+    const today = day("2026-11-04", (h) => (h === 18 ? 340 : h === 9 ? 150 : 300));
+    const dog = tips({ now: "2026-11-04T16:00", forecast: today, setup: { ...setup, exercise: "no", purifier: "no", trip: { ...setup.trip, kind: "wfh" } } });
+    // 9 am was cleanest but has passed; 5 pm (300) is less than 12% better than 6 pm, so no tip.
+    expect(dog).toEqual([]);
   });
 
   it("plans for later today when the usual time hasn't come yet", () => {

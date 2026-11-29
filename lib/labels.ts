@@ -19,6 +19,7 @@ export const LABELS = {
   family: pair("Squad", "Family"),
   assistant: pair("EDITH", "EDITH"),
   aqiCard: pair("Air Now", "Air Now"),
+  hearts: pair("Lung Health", "Lung Health"),
   bestWindow: pair("Go Time", "Best Time Out"),
   healthAlert: pair("Alert", "Health Alert"),
   mission: pair("Today's Mission", "Today's Tip"),
@@ -312,7 +313,7 @@ export const LEGAL = {
     },
     {
       heading: "Services that handle data for me",
-      body: "Supabase stores accounts and signed-in data. Vercel hosts the app. Google provides sign-in. Open-Meteo receives place names you search for, and coordinates, to return air quality and locations. If road distance is turned on, Google Maps receives your base location and the address you type. If AI features are turned on, Google Gemini receives your biggest footprint source and a list of possible daily tips to choose today's tip; any question you type to EDITH, with your air readings, routine, household and footprint numbers (including the names you gave family profiles, but not your own name, email or coordinates); any electricity bill photo or PDF you choose to upload, so it can read the units, dates and charges (I don't store the file, only those details); and the bill plan and air tips EDITH works out for you, so it can word them more naturally. Those tips can include a family profile's name. A bill can show your name and address, so crop a photo if you prefer. If you use location access, your browser asks your permission first, and BigDataCloud receives your coordinates and IP address to name your area. The sign-in screen uses the rough location Vercel works out from your IP address to show your city's air, and doesn't save it.",
+      body: "Supabase stores accounts and signed-in data. Vercel hosts the app. Google provides sign-in. Open-Meteo receives place names you search for, and coordinates, to return air quality and locations. If road distance is turned on, Google Maps receives your base location and the address you type. If AI features are turned on, Google Gemini receives your biggest footprint source and a list of possible daily tips to choose today's tip; any question you type to EDITH, with your air readings, routine, household and footprint numbers (including the names you gave family profiles, but not your own name, email or coordinates); any electricity bill photo or PDF you choose to upload, so it can read the units, dates and charges (I don't store the file, only those details); and the bill plan and air tips EDITH works out for you, so it can word them more naturally. Those tips can include a family profile's name. A bill can show your name and address, so crop a photo if you prefer. If you use location access, your browser asks your permission first, and BigDataCloud receives your coordinates and IP address to name your area. Where you are right now is kept only on this device, never in your account, and only changes which air EDITH shows. The sign-in screen uses the rough location Vercel works out from your IP address to show your city's air, and doesn't save it.",
     },
     {
       heading: "Keeping and deleting your data",
@@ -579,7 +580,7 @@ export const SETTINGS_TEXT = {
   location: "Location",
   locationAccess: "Location access",
   access: { granted: "Allowed", denied: "Not allowed", prompt: "Not asked yet", unknown: "Unknown" },
-  changeCity: pair("Change city or area", "City or area"),
+  changeCity: pair("Change home", "Change home"),
   squad: pair("Squad", "Family"),
   squadGuest: pair("Sign in to create your Squad", "Sign in to set up your family"),
   squadSetup: pair("Set up your Squad", "Set up your family"),
@@ -797,6 +798,34 @@ const RIDE: Record<string, string> = {
   cycle: "cycle ride",
 };
 const joinNames = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0]);
+
+const partNames = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0]);
+
+export const HEARTS_TEXT = {
+  count: { hero: (n: number) => `${n} / 5`, plain: (n: number) => `${n} of 5` },
+  aria: (n: number) => `Lung Health ${n} of 5`,
+  rule: "Each heart is a part of your day. Being outside in Poor or worse air costs that one.",
+  allKept: "Your usual routine keeps all 5 hearts today. Enjoy it.",
+  indoors: "You're mostly indoors today, so all 5 hearts are safe.",
+  lost: (parts: string[], n: number) => `Being out in the ${partNames(parts)} today costs ${n === 1 ? "1 heart" : `${n} hearts`}.`,
+  move: (when: string) => ` Go out during ${when} instead to keep them.`,
+  rowLost: "−1 heart",
+  rowSafe: "Safe",
+  rowAqi: (aqi: number) => `AQI ~${aqi}`,
+  part: { early: "early morning", morning: "morning", afternoon: "afternoon", evening: "evening", night: "night" } as Record<string, string>,
+};
+
+export const LOCATION_TEXT = {
+  askTitle: "Show the air where you are?",
+  askText: "When you travel, EDITH can show the air around you. Your home stays the same for your commute, footprint and bill, and your exact spot stays on this device.",
+  allow: "Use my location",
+  notNow: "Not now",
+  here: "your location",
+  showing: (here: string, home: string) => `Showing air for ${here} · Home: ${home}`,
+  showingHome: (home: string, here: string) => `Showing air for home (${home}) · You're in ${here}`,
+  seeHome: "See home air",
+  seeHere: (here: string) => `See ${here} air`,
+};
 
 export const TIPS_TEXT = {
   title: pair("Your Moves", "Tips for you"),

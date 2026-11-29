@@ -10318,6 +10318,43 @@ input[type="range"]::-moz-range-thumb {
     grid-column: 1 / -1;
   }
 
+  .damage-card .damage-rule {
+    grid-column: 1;
+  }
+
+  /* Base: the personal tip spans the page like the alert above it */
+  .home-tip {
+    grid-column: 1 / -1;
+  }
+
+  /* Footprint: the bill sits full width under the trend, its sections side by side */
+  .fp .fp-bill-insights {
+    grid-column: 1 / -1;
+    order: 6;
+  }
+
+  .fp .fp-bill-insights .bill-insights {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+
+  .fp .fp-bill-insights .bi-meta,
+  .fp .fp-bill-insights .bi-note {
+    grid-column: 1 / -1;
+  }
+
+  /* Plan, then Decoded, on the left; Fact Check down the right */
+  .fp .fp-bill-insights .bi-section:nth-child(3):not(:last-child) {
+    grid-column: 2;
+    grid-row: span 2;
+  }
+
+  .fp .fp-bill-insights .bi-section:nth-child(4) {
+    grid-column: 1;
+  }
+
   .air .why-section {
     grid-column: 1 / -1;
   }
@@ -10925,4 +10962,92 @@ input[type="range"]::-moz-range-thumb {
 
 [data-mode="plain"] .home-tip {
   margin: 10px 16px 0;
+}
+
+/* Home vs where you are: the one-time question and the "showing air for" line */
+.place-ask,
+.place-line {
+  position: relative;
+  z-index: 1;
+  margin: 12px 16px 0;
+  padding: 10px 12px;
+  background: #fff;
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.place-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.place-ask div,
+.place-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.place-line span {
+  flex: 1 1 auto;
+  font-weight: 600;
+}
+
+.place-btn {
+  padding: 6px 12px;
+  background: var(--ink);
+  color: var(--yellow);
+  font-family: var(--comic);
+  font-size: 15px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.place-link {
+  padding: 4px 0;
+  background: none;
+  color: var(--red);
+  border: 0;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+[data-mode="plain"] .place-ask,
+[data-mode="plain"] .place-line {
+  margin: 10px 16px 0;
+  color: var(--plain-text);
+  border: 0;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+}
+
+[data-mode="plain"] .place-btn {
+  background: var(--plain-blue);
+  color: #fff;
+  border-radius: 16px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: none;
+}
+
+[data-mode="plain"] .place-link {
+  color: var(--plain-blue);
+  text-decoration: none;
+}
+
+@media (min-width: 768px) {
+  .place-ask,
+  .place-line,
+  [data-mode="plain"] .place-ask,
+  [data-mode="plain"] .place-line {
+    grid-column: 1 / -1;
+  }
 }

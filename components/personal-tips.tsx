@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { FamilyProfile } from "@/lib/family";
-import { getHourlyForecast, type ForecastHour } from "@/lib/forecast";
+import { getHourlyForecast, type ForecastHour, type ForecastLocation } from "@/lib/forecast";
 import { TIPS_TEXT as TEXT } from "@/lib/labels";
 import { personalTips, type PersonalTip } from "@/lib/tips";
 import type { Checkin, SetupAnswers } from "@/lib/types";
@@ -17,10 +17,18 @@ export function tipText(tip: PersonalTip): string {
 }
 
 // Tips for this home from the forecast. Empty until the forecast arrives, or if none apply.
-export function usePersonalTips(setup: SetupAnswers | null, checkins: Checkin[], profiles: FamilyProfile[], now: string): PersonalTip[] {
+// `location` is where the air should be read: where you are now, which may not be home.
+export function usePersonalTips(
+  setup: SetupAnswers | null,
+  checkins: Checkin[],
+  profiles: FamilyProfile[],
+  now: string,
+  location?: ForecastLocation,
+  away = false,
+): PersonalTip[] {
   const [forecast, setForecast] = useState<ForecastHour[]>([]);
-  const lat = setup?.location.lat ?? null;
-  const lng = setup?.location.lng ?? null;
+  const lat = location?.lat ?? setup?.location.lat ?? null;
+  const lng = location?.lng ?? setup?.location.lng ?? null;
   const ready = !!setup;
 
   useEffect(() => {
@@ -33,8 +41,8 @@ export function usePersonalTips(setup: SetupAnswers | null, checkins: Checkin[],
   }, [ready, lat, lng]);
 
   return useMemo(
-    () => (setup ? personalTips({ setup, forecast, checkins, profiles, now }) : []),
-    [setup, forecast, checkins, profiles, now],
+    () => (setup ? personalTips({ setup, forecast, checkins, profiles, now, away }) : []),
+    [setup, forecast, checkins, profiles, now, away],
   );
 }
 
