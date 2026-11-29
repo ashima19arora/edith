@@ -8,13 +8,14 @@ import { estimatedMonthUnits } from "@/lib/checkin";
 import { lastSixMonths, shiftMonth, sourceRows, sumBreakdowns, topCuts, yearlyPace } from "@/lib/collateral";
 import { isWinter, monthToDate, sameDateLastMonth, totalKg } from "@/lib/footprint";
 import { missionKey } from "@/lib/home";
-import { FOOTPRINT_TEXT as TEXT, LABELS } from "@/lib/labels";
+import { BILL_INSIGHTS_TEXT, FOOTPRINT_TEXT as TEXT, LABELS } from "@/lib/labels";
 import { getAccount, storeFor, type Account } from "@/lib/storage";
 import { nowIST } from "@/lib/time";
 import { useMode } from "@/lib/theme";
 import type { Bill, Checkin, OneOff, SetupAnswers } from "@/lib/types";
 import { AppShell } from "./app-shell";
 import { BillCapture } from "./bill-capture";
+import { BillInsights } from "./bill-insights";
 
 interface Data {
   account: Account;
@@ -230,9 +231,15 @@ export function FootprintScreen() {
             month={lastMonth}
             className="home-bill fp-bill"
             estimate={(month) => estimatedMonthUnits(month, checkins, setup)}
-            onSaved={(bill) => setData({ ...data, bills: [...bills, bill] })}
+            bills={bills}
+            onSaved={(bill) => setData({ ...data, bills: [bill, ...bills] })}
           />
         )}
+
+        <section className="card fp-bill-insights">
+          <p className="ctag">{BILL_INSIGHTS_TEXT.sectionTitle[mode]}</p>
+          <BillInsights bills={bills} checkins={checkins} setup={setup} today={today} />
+        </section>
 
         <section className="why-section">
           <button type="button" className="xp-toggle" aria-expanded={howOpen} onClick={() => setHowOpen(!howOpen)}>

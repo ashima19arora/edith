@@ -31,7 +31,14 @@ describe("bill route", () => {
   it("returns the units and period", async () => {
     configure();
     geminiSays('{"units": 320, "period_start": "2026-09-01", "period_end": "2026-09-30"}');
-    expect(await (await post(valid)).json()).toEqual({ units: 320, periodStart: "2026-09-01", periodEnd: "2026-09-30" });
+    expect(await (await post(valid)).json()).toMatchObject({ units: 320, periodStart: "2026-09-01", periodEnd: "2026-09-30" });
+  });
+
+  it("returns the charges it could read, null for the rest", async () => {
+    configure();
+    geminiSays('{"units": 320, "period_start": "2026-09-01", "period_end": "2026-09-30", "energy_charges": 1140, "discom": "BRPL", "sanctioned_load_kw": 5000}');
+    const { details } = await (await post(valid)).json();
+    expect(details).toMatchObject({ energyCharges: 1140, discom: "BRPL", sanctionedLoadKw: null, totalPayable: null });
   });
 
   it("accepts a PDF", async () => {

@@ -1,5 +1,7 @@
 // Every user-facing name and line of copy, for both modes. Nothing else should hardcode them.
 
+import { APPLIANCE_CUTS } from "@/config/appliances";
+import { DELHI_SUBSIDY, DELHI_TARIFF } from "@/config/tariff-delhi";
 import type { Mode } from "./types";
 
 type Pair = Record<Mode, string>;
@@ -661,7 +663,7 @@ const monthName = (month: string, style: "long" | "short") =>
   new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-IN", { month: style, timeZone: "UTC" });
 
 export const BILL_TEXT = {
-  title: pair("Got last month's bill?", "Got last month's bill?"),
+  title: pair("Snap your bill", "Snap your bill"),
   text: pair("Add a photo or PDF to make your numbers exact. One bill covers the whole home.", "Add a photo or PDF to make your numbers exact. One bill covers the whole home."),
   button: pair("Add", "Add"),
   reading: "Reading…",
@@ -674,6 +676,96 @@ export const BILL_TEXT = {
   readTag: "Bill read ✓",
   readUnits: (units: number, month: string) => `${units} units in ${monthName(month, "long")}`,
   readNote: (estimate: number) => `Our estimate was ${estimate}, so we've updated that month and tuned your future estimates.`,
+};
+
+const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+const unitsOf = (n: number) => `${Math.round(n)} ${Math.round(n) === 1 ? "unit" : "units"}`;
+const slabList = () =>
+  DELHI_TARIFF.slabs
+    .map((s, i, all) => (i === 0 ? `₹${s.rate.toFixed(2)} for the first ${s.upTo}` : s.upTo === null ? `₹${s.rate.toFixed(2)} above ${all[i - 1].upTo}` : `₹${s.rate.toFixed(2)} up to ${s.upTo}`))
+    .join(", ");
+
+export const BILL_INSIGHTS_TEXT = {
+  iconLabel: "Bill insights",
+  title: pair("Bill Intel", "Your bill"),
+  close: "Close",
+  snapNew: "Snap a new bill",
+  emptyTitle: "No bill yet",
+  emptyText: "Snap your electricity bill to see what each charge means, check it against the tariff, and plan this month.",
+  sectionTitle: pair("Bill", "Electricity bill"),
+  billFor: (units: number, start: string, end: string) =>
+    `${unitsOf(units)} · ${new Date(start).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} – ${new Date(end).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`,
+  alreadyAdded: (month: string) => `Your household already has the bill for ${monthName(month, "long")}, so it wasn't added twice. Here it is.`,
+  manualOnly: "This bill was typed in, so only the units are known. Snap the bill itself to decode and check each charge.",
+  discom: { BRPL: "BSES Rajdhani", BYPL: "BSES Yamuna", TPDDL: "Tata Power-DDL", NDMC: "NDMC", other: "Your DISCOM" } as Record<string, string>,
+  dueBy: (date: string) => `Due ${new Date(date).toLocaleDateString("en-IN", { day: "numeric", month: "long" })}`,
+  amount: inr,
+
+  decode: {
+    title: pair("Decoded", "What each charge means"),
+    names: {
+      energyCharges: "Energy charges",
+      fixedCharges: "Fixed charges",
+      surcharges: "PPAC and surcharges",
+      electricityTax: "Electricity tax",
+      otherCharges: "Other charges",
+      subsidy: "Government subsidy",
+      arrears: "Arrears",
+      totalPayable: "Total payable",
+    },
+    why: {
+      energyCharges: () => `What your units cost. Each unit costs more the more you use in a month: ${slabList()} units.`,
+      fixedCharges: () => "A monthly charge for your sanctioned load, the kW your connection is approved for. You pay it even if you use nothing.",
+      surcharges: () =>
+        `PPAC passes on changes in what your DISCOM pays for power, and changes every few months. On top are ${DELHI_TARIFF.deficitSurchargePct}% towards Delhi's old power deficit and ${DELHI_TARIFF.pensionSurchargePct}% for pensions of former DVB staff.`,
+      electricityTax: () => "A tax collected on top of the tariff.",
+      otherCharges: () => "Anything else billed this time, like meter rent or a late fee.",
+      subsidy: () => `Delhi government pays part of the bill for homes using up to ${DELHI_SUBSIDY.halfUpTo} units a month, if you've opted in.`,
+      arrears: () => "Money left over from earlier bills. A minus means you're in credit.",
+      totalPayable: () => "What to pay by the due date.",
+    },
+  },
+
+  check: {
+    title: pair("Fact Check", "Is it right?"),
+    allOk: "Everything EDITH could check matches the tariff.",
+    someDiffer: (n: number) => (n === 1 ? "1 line looks off. Worth asking your DISCOM." : `${n} lines look off. Worth asking your DISCOM.`),
+    nothing: "Not enough was readable on this bill to check it.",
+    ok: "Matches the tariff",
+    differs: (printed: number, expected: number) => `${inr(printed)} on the bill, ${inr(expected)} expected`,
+    noLoad: "Sanctioned load wasn't readable, so this can't be checked.",
+    ppac: "Includes PPAC, which changes every few months, so EDITH can't check it exactly.",
+    belowFloor: (floor: number) => `Lower than the ${DELHI_TARIFF.deficitSurchargePct + DELHI_TARIFF.pensionSurchargePct}% surcharges alone (${inr(floor)}). It may have been misread.`,
+    estimate: (expected: number) => `EDITH estimates ${inr(expected)}. The rule isn't confirmed yet, so treat this as a guide.`,
+    partsMissing: (parts: number) => `The charges add up to ${inr(parts)}. A line may not have been read, or ask your DISCOM.`,
+    source: `Rates from the ${DELHI_TARIFF.scheduleName}.`,
+  },
+
+  plan: {
+    title: pair("Game Plan", "This month's plan"),
+    limitName: (kind: "free" | "half" | "slab", units: number) =>
+      kind === "free" ? `${Math.round(units)} free-units limit` : kind === "half" ? `${Math.round(units)}-unit half-subsidy limit` : `${Math.round(units)}-unit slab`,
+    overLine: (projected: number, over: number, limit: string, extra: number) =>
+      `You're on track for ~${unitsOf(projected)}, ${Math.round(over)} over the ${limit}, which costs ~${inr(extra)} more.`,
+    underLine: (projected: number, under: number, limit: string) => `You're on track for ~${unitsOf(projected)}, ${Math.round(under)} under the ${limit}.`,
+    noLimitLine: (projected: number) => `You're on track for ~${unitsOf(projected)} this cycle.`,
+    target: (perDay: number, days: number) => `Keep below ${perDay.toFixed(1)} units a day for the next ${days} ${days === 1 ? "day" : "days"}.`,
+    basisBill: "Based on your last bill. Daily check-ins make this sharper.",
+    basisCheckins: (n: number) => `Based on your last bill and ${n} check-ins this cycle.`,
+    stale: "Your latest bill is a while old. Snap a newer one for an up-to-date plan.",
+    cutName: {
+      acSetting: `AC at ${APPLIANCE_CUTS.acSuggestedSetting} °C instead of ${APPLIANCE_CUTS.acUsualSetting} °C`,
+      acHour: `${APPLIANCE_CUTS.acHoursLess} hour less of AC a day`,
+      geyser: `Geyser ${APPLIANCE_CUTS.geyserShortMinutes} min instead of ${APPLIANCE_CUTS.geyserLongMinutes}`,
+      heater: `${APPLIANCE_CUTS.heaterHoursLess} hour less of the heater a day`,
+    },
+    cutSaves: (units: number, rupees: number) => `~${unitsOf(units)} · ~${inr(rupees)}`,
+    cutsUnder: (units: number) => `Together these save ~${unitsOf(units)}, enough to stay under the limit.`,
+    cutsShort: (units: number) => `Together these save ~${unitsOf(units)}, not quite enough to get under the limit.`,
+    cutsTotal: (units: number, rupees: number) => `Together these save ~${unitsOf(units)}, about ${inr(rupees)}.`,
+    noCuts: "No appliance cuts fit your home this cycle.",
+    estimateNote: "Estimates from the tariff and your setup. The subsidy rule isn't confirmed yet.",
+  },
 };
 
 export const AIR_TEXT = {

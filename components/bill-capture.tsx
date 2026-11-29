@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { overlappingBill } from "@/lib/bill";
+import type { BillRead } from "@/lib/bill-read";
 import { XP } from "@/lib/factors";
-import { BILL_TEXT as TEXT } from "@/lib/labels";
+import { BILL_INSIGHTS_TEXT, BILL_TEXT as TEXT } from "@/lib/labels";
 import { storeFor, type Account } from "@/lib/storage";
 import { nowIST } from "@/lib/time";
 import { useMode } from "@/lib/theme";
@@ -42,18 +44,29 @@ interface BillCaptureProps {
   month: string; // The month this bill most likely covers
   className: string;
   estimate?: (month: string) => number | null;
+  bills?: Bill[]; // Yours and your household's, so one bill is never added twice
+  heading?: string;
   onDone?: () => void;
   onSaved?: (bill: Bill) => void;
+  onExisting?: (bill: Bill) => void; // The household already had this bill
 }
 
-export function BillCapture({ account, month, className, estimate, onDone, onSaved }: BillCaptureProps) {
+export function BillCapture({ account, month, className, estimate, bills = [], heading, onDone, onSaved, onExisting }: BillCaptureProps) {
   const mode = useMode();
   const [state, setState] = useState<"idle" | "reading" | "manual">("idle");
   const [units, setUnits] = useState("");
   const [saved, setSaved] = useState<Bill | null>(null);
+  const [existing, setExisting] = useState<Bill | null>(null);
   const [error, setError] = useState("");
 
   async function save(bill: Bill) {
+    // A family member may have added it already: the footprint counts one bill per home, once.
+    const already = overlappingBill(bills, bill);
+    if (already) {
+      setExisting(already);
+      onExisting?.(already);
+      return;
+    }
     try {
       const store = storeFor(account);
       await store.saveBill(bill);
@@ -72,7 +85,7 @@ export function BillCapture({ account, month, className, estimate, onDone, onSav
     if (!file) return;
     // This card can sit low on the page, behind the nav, so bring the result into view.
     event.target.closest("section")?.scrollIntoView({ block: "center" });
-    const pdf =file.type === "application/pdf";
+    const pdf = file.type === "application/pdf";
     if (pdf && file.size > MAX_PDF_BYTES) {
       setState("manual");
       return setError(TEXT.tooBig);
@@ -87,7 +100,7 @@ export function BillCapture({ account, month, className, estimate, onDone, onSav
         body: JSON.stringify({ image, mime: pdf ? "application/pdf" : "image/jpeg" }),
       });
       if (!response.ok) throw new Error("Couldn't read the bill");
-      const read = (await response.json()) as { units: number; periodStart: string; periodEnd: string };
+      const read = (await response.json()) as BillRead;
       await save({ ...read, source: "photo" });
     } catch {
       setState("manual");
@@ -100,6 +113,17 @@ export function BillCapture({ account, month, className, estimate, onDone, onSav
     const value = Number(units);
     if (!(value > 0 && value <= 100_000)) return setError(TEXT.badUnits);
     save({ units: value, ...monthRange(month), source: "manual" });
+  }
+
+  if (existing) {
+    return (
+      <section className={`${className} bill-read`} role="status">
+        <div>
+          <p className="bill-read-tag">{TEXT.readTag}</p>
+          <p className="bill-read-note">{BILL_INSIGHTS_TEXT.alreadyAdded(existing.periodEnd.slice(0, 7))}</p>
+        </div>
+      </section>
+    );
   }
 
   if (saved) {
@@ -137,7 +161,7 @@ export function BillCapture({ account, month, className, estimate, onDone, onSav
       ) : (
         <>
           <p className="bill-text">
-            <strong>{TEXT.title[mode]}</strong> {TEXT.text[mode]}
+            <strong>{heading ?? TEXT.title[mode]}</strong> {TEXT.text[mode]}
           </p>
           <label className="bill-btn">
             {state === "reading" ? TEXT.reading : TEXT.button[mode]}

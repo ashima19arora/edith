@@ -19,18 +19,18 @@ import {
 } from "@/lib/home";
 import type { FamilyProfile } from "@/lib/family";
 import { loadHousehold } from "@/lib/family-store";
-import { HOME_TEXT as TEXT, LABELS } from "@/lib/labels";
+import { BILL_INSIGHTS_TEXT, HOME_TEXT as TEXT, LABELS } from "@/lib/labels";
 import { currentStreak } from "@/lib/progress";
 import type { Account, MissionEntry, Profile } from "@/lib/storage";
 import { storeFor } from "@/lib/storage";
 import { nowIST } from "@/lib/time";
 import { useMode } from "@/lib/theme";
-import type { Checkin, Mode, SetupAnswers } from "@/lib/types";
+import type { Bill, Checkin, Mode, OneOff, SetupAnswers } from "@/lib/types";
 import { AppShell } from "./app-shell";
 import { FlameIcon, Skyline, SpiderIcon } from "./art";
 import { BillCapture } from "./bill-capture";
+import { BillModal } from "./bill-modal";
 
-const BILL_KEY = "edith.billCardSeen";
 
 // One mission a day: asks Gemini once, and keeps the rule-based pick if that isn't available.
 async function loadMissionId(context: MissionContext, date: string): Promise<string | null> {
@@ -117,7 +117,9 @@ export function HomeScreen({ account, profile, setup }: HomeScreenProps) {
   const [footprint, setFootprint] = useState<FootprintInfo | null>(null);
   const [missionId, setMissionId] = useState<string | null>(null);
   const [entry, setEntry] = useState<MissionEntry | null>(null);
-  const [billDue, setBillDue] = useState(false);
+  const [bills, setBills] = useState<Bill[]>([]);
+  const [oneOffs, setOneOffs] = useState<OneOff[]>([]);
+  const [billOpen, setBillOpen] = useState(false);
   const [profiles, setProfiles] = useState<FamilyProfile[]>([]);
 
   const context = useMemo<MissionContext>(() => {
@@ -138,19 +140,17 @@ export function HomeScreen({ account, profile, setup }: HomeScreenProps) {
 
   useEffect(() => {
     async function load() {
-      const [foundCheckins, oneOffs, bills, mission] = await Promise.all([
+      const [foundCheckins, foundOneOffs, foundBills, mission] = await Promise.all([
         store.getCheckins(),
         store.getOneOffs(),
         store.getBills(),
         store.getMission(today.date),
       ]);
       setCheckins(foundCheckins);
-      setFootprint(footprintInfo(today.date, foundCheckins, oneOffs, bills, setup));
+      setBills(foundBills);
+      setOneOffs(foundOneOffs);
+      setFootprint(footprintInfo(today.date, foundCheckins, foundOneOffs, foundBills, setup));
       setEntry(mission);
-
-      const month = today.date.slice(0, 7);
-      const hasBill = bills.some((b) => b.periodEnd.slice(0, 7) >= month || b.periodEnd.slice(0, 7) === lastMonth(month));
-      setBillDue(!hasBill && localStorage.getItem(BILL_KEY) !== month);
     }
     load().catch(() => setFootprint({ kg: 0, previousKg: null }));
   }, [store, today.date, setup]);
@@ -165,6 +165,14 @@ export function HomeScreen({ account, profile, setup }: HomeScreenProps) {
   const alert = careAlert(mode, setup, category, go, profiles);
   const bars = data ? chartBars(data.hours, today.date, go) : [];
   const streak = currentStreak(checkins.map((c) => c.date), today.date);
+
+  // A new bill re-sets the electricity in the footprint straight away, then shows what it says.
+  function billSaved(bill: Bill) {
+    const next = [bill, ...bills];
+    setBills(next);
+    setFootprint(footprintInfo(today.date, checkins, oneOffs, next, setup));
+    setBillOpen(true);
+  }
 
   const mission = MISSIONS.find((m) => m.id === missionId);
   const saving = mission?.saves(context);
@@ -331,12 +339,29 @@ export function HomeScreen({ account, profile, setup }: HomeScreenProps) {
           </section>
         </div>
 
-        {billDue && (
+        <div className="bill-row">
           <BillCapture
             account={account}
             month={lastMonth(today.date.slice(0, 7))}
             className="home-bill"
-            onDone={() => localStorage.setItem(BILL_KEY, today.date.slice(0, 7))}
+            bills={bills}
+            onSaved={billSaved}
+            onExisting={() => setBillOpen(true)}
+          />
+          <button type="button" className="bill-info" aria-label={BILL_INSIGHTS_TEXT.iconLabel} onClick={() => setBillOpen(true)}>
+            <i aria-hidden="true">i</i>
+          </button>
+        </div>
+        {billOpen && (
+          <BillModal
+            account={account}
+            bills={bills}
+            checkins={checkins}
+            setup={setup}
+            today={today.date}
+            month={lastMonth(today.date.slice(0, 7))}
+            onSaved={billSaved}
+            onClose={() => setBillOpen(false)}
           />
         )}
 

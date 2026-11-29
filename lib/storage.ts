@@ -2,6 +2,7 @@
 
 import { createClient } from "./supabase/client";
 import type { XpEvent } from "./checkin";
+import { cleanDetails } from "./bill-read";
 import type { SampleData } from "./sample";
 import type { Bill, Checkin, Co2Breakdown, MissionStatus, Mode, OneOff, SetupAnswers } from "./types";
 
@@ -46,6 +47,9 @@ const SETUP_KEY = "edith.setup";
 const CHECKINS_KEY = "edith.checkins";
 const ONE_OFFS_KEY = "edith.oneOffs";
 const BILLS_KEY = "edith.bills";
+// Postgres (on select) and PostgREST (on insert) codes for a column that isn't there yet.
+const MISSING_COLUMN = ["42703", "PGRST204"];
+const missingColumn = (error: { code?: string } | null) => !!error?.code && MISSING_COLUMN.includes(error.code);
 const MISSIONS_KEY = "edith.missions";
 const XP_KEY = "edith.xp";
 const SAMPLE_KEY = "edith.sample";
@@ -84,7 +88,7 @@ const guestStore: Store = {
     return readJson<OneOff[]>(ONE_OFFS_KEY) ?? [];
   },
   async getBills() {
-    return readJson<Bill[]>(BILLS_KEY) ?? [];
+    return (readJson<Bill[]>(BILLS_KEY) ?? []).map((bill) => ({ ...bill, details: cleanDetails(bill.details) }));
   },
   async getMission(date) {
     return (readJson<MissionEntry[]>(MISSIONS_KEY) ?? []).find((m) => m.date === date && m.accepted) ?? null;
@@ -181,10 +185,21 @@ function userStore(id: string): Store {
       return (data ?? []).map((row): OneOff => ({ date: row.date, kind: row.kind, details: row.details, co2Kg: Number(row.co2_kg) }));
     },
     async getBills() {
-      const { data, error } = await supabase.from("bills").select("period_start, period_end, units, source").order("created_at", { ascending: false }); // Yours, and your household's
-      if (error) throw error;
-      return (data ?? []).map(
-        (row): Bill => ({ periodStart: row.period_start, periodEnd: row.period_end, units: Number(row.units), source: row.source }),
+      // Yours, and your household's. Before migration 0004 there's no details column, so fall back.
+      const columns = "period_start, period_end, units, source";
+      const query = (select: string) => supabase.from("bills").select(select).order("created_at", { ascending: false });
+      let result = await query(`${columns}, details`);
+      if (missingColumn(result.error)) result = await query(columns);
+      if (result.error) throw result.error;
+      const rows = (result.data ?? []) as unknown as { period_start: string; period_end: string; units: number; source: Bill["source"]; details?: unknown }[];
+      return rows.map(
+        (row): Bill => ({
+          periodStart: row.period_start,
+          periodEnd: row.period_end,
+          units: Number(row.units),
+          source: row.source,
+          details: cleanDetails(row.details),
+        }),
       );
     },
     async getMission(date) {
@@ -263,13 +278,10 @@ function userStore(id: string): Store {
       return (data ?? []).map((event) => event.kind);
     },
     async saveBill(bill) {
-      const { error } = await supabase.from("bills").insert({
-        user_id: id,
-        period_start: bill.periodStart,
-        period_end: bill.periodEnd,
-        units: bill.units,
-        source: bill.source,
-      });
+      const row: Record<string, unknown> = { user_id: id, period_start: bill.periodStart, period_end: bill.periodEnd, units: bill.units, source: bill.source };
+      let { error } = await supabase.from("bills").insert(bill.details ? { ...row, details: bill.details } : row);
+      // Before migration 0004 the details can't be kept, but the units still count for the footprint.
+      if (missingColumn(error) && bill.details) ({ error } = await supabase.from("bills").insert(row));
       if (error) throw error;
     },
   };

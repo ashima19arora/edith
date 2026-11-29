@@ -101,9 +101,28 @@ export interface OneOff {
   co2Kg: number;
 }
 
+export type Discom = "BRPL" | "BYPL" | "TPDDL" | "NDMC" | "other";
+
+// What a bill photo showed, beyond units and dates. Each field is null when it isn't printed. Rupees.
+export interface BillDetails {
+  discom: Discom | null;
+  category: string | null;
+  sanctionedLoadKw: number | null;
+  energyCharges: number | null;
+  fixedCharges: number | null;
+  subsidy: number | null; // As a positive amount taken off
+  surcharges: number | null; // PPAC, the 8% deficit surcharge and the 7% pension surcharge together
+  electricityTax: number | null;
+  otherCharges: number | null;
+  arrears: number | null; // Negative for a credit
+  totalPayable: number | null;
+  dueDate: string | null;
+}
+
 export interface Bill {
   periodStart: string;
   periodEnd: string;
   units: number;
   source: "photo" | "manual";
+  details?: BillDetails; // Only for bills read from a photo
 }
