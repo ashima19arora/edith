@@ -693,7 +693,6 @@ export const BILL_INSIGHTS_TEXT = {
   snapNew: "Snap a new bill",
   emptyTitle: "No bill yet",
   emptyText: "Snap your electricity bill to see what each charge means, check it against the tariff, and plan this month.",
-  sectionTitle: pair("Bill", "Electricity bill"),
   billFor: (units: number, start: string, end: string) =>
     `${unitsOf(units)} · ${new Date(start).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} – ${new Date(end).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`,
   alreadyAdded: (month: string) => `Your household already has the bill for ${monthName(month, "long")}, so it wasn't added twice. Here it is.`,

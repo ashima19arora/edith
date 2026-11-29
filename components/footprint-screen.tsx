@@ -15,7 +15,7 @@ import { useMode } from "@/lib/theme";
 import type { Bill, Checkin, OneOff, SetupAnswers } from "@/lib/types";
 import { AppShell } from "./app-shell";
 import { BillCapture } from "./bill-capture";
-import { BillInsights } from "./bill-insights";
+import { BillModal } from "./bill-modal";
 
 interface Data {
   account: Account;
@@ -34,8 +34,7 @@ export function FootprintScreen() {
   const [view, setView] = useState<"month" | "six">("month");
   const [chosen, setChosen] = useState<string | null>(null);
   const [howOpen, setHowOpen] = useState(false);
-  // Decided once on load, so the card stays up to show its confirmation after a bill is saved.
-  const [billDue, setBillDue] = useState(false);
+  const [billOpen, setBillOpen] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -45,7 +44,6 @@ export function FootprintScreen() {
       const [setup, checkins, oneOffs, bills] = await Promise.all([store.getSetup(), store.getCheckins(), store.getOneOffs(), store.getBills()]);
       if (!setup) return router.replace("/app/style");
       setData({ account, setup, checkins, oneOffs, bills });
-      setBillDue(!bills.some((b) => b.periodEnd.slice(0, 7) >= shiftMonth(today.slice(0, 7), -1)));
       setChosen(localStorage.getItem(missionKey(today)));
     }
     load().catch(() => setFailed(true));
@@ -85,6 +83,12 @@ export function FootprintScreen() {
   const pace = yearlyPace(today, checkins, kg);
   const saved = previous !== null ? previous - kg : 0;
   const lastMonth = shiftMonth(thisMonth, -1);
+
+  // A new bill updates the footprint straight away, then shows what it says.
+  function billSaved(bill: Bill) {
+    setData({ ...data!, bills: [bill, ...bills] });
+    setBillOpen(true);
+  }
   const firstMonth = monthsLogged <= 1;
   const barMax = Math.max(...months.map((m) => m.kg), 1);
 
@@ -225,21 +229,33 @@ export function FootprintScreen() {
           </p>
         </section>
 
-        {billDue && (
+        {/* Same as Base: snap a bill here, and its insights open in a pop-up from the i button. */}
+        <div className="bill-row fp-bill-row">
           <BillCapture
             account={account}
             month={lastMonth}
             className="home-bill fp-bill"
             estimate={(month) => estimatedMonthUnits(month, checkins, setup)}
             bills={bills}
-            onSaved={(bill) => setData({ ...data, bills: [bill, ...bills] })}
+            onSaved={billSaved}
+            onExisting={() => setBillOpen(true)}
+          />
+          <button type="button" className="bill-info" aria-label={BILL_INSIGHTS_TEXT.iconLabel} onClick={() => setBillOpen(true)}>
+            <i aria-hidden="true">i</i>
+          </button>
+        </div>
+        {billOpen && (
+          <BillModal
+            account={account}
+            bills={bills}
+            checkins={checkins}
+            setup={setup}
+            today={today}
+            month={lastMonth}
+            onSaved={billSaved}
+            onClose={() => setBillOpen(false)}
           />
         )}
-
-        <section className="card fp-bill-insights">
-          <p className="ctag">{BILL_INSIGHTS_TEXT.sectionTitle[mode]}</p>
-          <BillInsights bills={bills} checkins={checkins} setup={setup} today={today} />
-        </section>
 
         <section className="why-section">
           <button type="button" className="xp-toggle" aria-expanded={howOpen} onClick={() => setHowOpen(!howOpen)}>

@@ -10327,32 +10327,19 @@ input[type="range"]::-moz-range-thumb {
     grid-column: 1 / -1;
   }
 
-  /* Footprint: the bill sits full width under the trend, its sections side by side */
-  .fp .fp-bill-insights {
+  /* Footprint: the bill row sits full width under the trend, like Base's */
+  .fp .fp-bill-row,
+  [data-mode="plain"] .fp .fp-bill-row {
     grid-column: 1 / -1;
     order: 6;
   }
 
-  .fp .fp-bill-insights .bill-insights {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-    align-items: start;
-  }
-
-  .fp .fp-bill-insights .bi-meta,
-  .fp .fp-bill-insights .bi-note {
+  .fp .why-section {
     grid-column: 1 / -1;
   }
 
-  /* Plan, then Decoded, on the left; Fact Check down the right */
-  .fp .fp-bill-insights .bi-section:nth-child(3):not(:last-child) {
-    grid-column: 2;
-    grid-row: span 2;
-  }
-
-  .fp .fp-bill-insights .bi-section:nth-child(4) {
-    grid-column: 1;
+  .fp .fp-bill-row .home-bill {
+    order: 0; /* The old "order: 6" was for the card on its own; inside the row it'd jump past the i */
   }
 
   .air .why-section {
@@ -10825,18 +10812,6 @@ input[type="range"]::-moz-range-thumb {
   margin: 0;
 }
 
-.fp-bill-insights {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 12px;
-  background: var(--night);
-}
-
-.fp-bill-insights > .ctag {
-  align-self: flex-start;
-}
-
 [data-mode="plain"] .bi-meta,
 [data-mode="plain"] .bi-empty,
 [data-mode="plain"] .bi-note,
@@ -10896,11 +10871,6 @@ input[type="range"]::-moz-range-thumb {
   color: var(--plain-blue);
   border: 0;
   border-radius: 10px;
-}
-
-[data-mode="plain"] .fp-bill-insights {
-  padding: 14px;
-  background: var(--plain-bg);
 }
 
 @media (min-width: 768px) {
