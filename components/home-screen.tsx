@@ -19,7 +19,7 @@ import {
 } from "@/lib/home";
 import type { FamilyProfile } from "@/lib/family";
 import { loadHousehold } from "@/lib/family-store";
-import { BILL_INSIGHTS_TEXT, HOME_TEXT as TEXT, LABELS } from "@/lib/labels";
+import { BILL_INSIGHTS_TEXT, HOME_TEXT as TEXT, LABELS, TIPS_TEXT } from "@/lib/labels";
 import { currentStreak } from "@/lib/progress";
 import type { Account, MissionEntry, Profile } from "@/lib/storage";
 import { storeFor } from "@/lib/storage";
@@ -30,6 +30,7 @@ import { AppShell } from "./app-shell";
 import { FlameIcon, Skyline, SpiderIcon } from "./art";
 import { BillCapture } from "./bill-capture";
 import { BillModal } from "./bill-modal";
+import { PersonalTipList, usePersonalTips } from "./personal-tips";
 
 
 // One mission a day: asks Gemini once, and keeps the rule-based pick if that isn't available.
@@ -165,6 +166,7 @@ export function HomeScreen({ account, profile, setup }: HomeScreenProps) {
   const alert = careAlert(mode, setup, category, go, profiles);
   const bars = data ? chartBars(data.hours, today.date, go) : [];
   const streak = currentStreak(checkins.map((c) => c.date), today.date);
+  const topTip = usePersonalTips(setup, checkins, profiles, today.time).slice(0, 1);
 
   // A new bill re-sets the electricity in the footprint straight away, then shows what it says.
   function billSaved(bill: Bill) {
@@ -249,6 +251,13 @@ export function HomeScreen({ account, profile, setup }: HomeScreenProps) {
               {alert.people && <p>{alert.people}</p>}
               {alert.pets && <p>{alert.pets}</p>}
             </div>
+          </section>
+        )}
+
+        {topTip.length > 0 && (
+          <section className="home-tip">
+            <p className="ctag">{TIPS_TEXT.title[mode]}</p>
+            <PersonalTipList tips={topTip} />
           </section>
         )}
 

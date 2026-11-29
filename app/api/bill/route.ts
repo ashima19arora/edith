@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { BILL_PROMPT, parseBillReply } from "@/lib/bill-read";
+import { BILL_PROMPT, jsonOf, parseBillReply } from "@/lib/bill-read";
 import { geminiConfigured, generateWithGemini } from "@/lib/gemini";
 
 const TIME_LIMIT_MS = 30000; // The caller's fallback is better than a long wait
@@ -28,10 +28,11 @@ export async function POST(request: NextRequest) {
     if (!response.ok) throw new Error(`Gemini returned ${response.status}`);
 
     const data = await response.json();
-    const read = parseBillReply(JSON.parse(data.candidates[0].content.parts[0].text));
+    const read = parseBillReply(jsonOf(data.candidates?.[0]?.content?.parts?.[0]?.text ?? ""));
     if (!read) return NextResponse.json({ error: "Couldn't read the bill" }, { status: 422 });
     return NextResponse.json(read);
   } catch (error) {
+    if (error instanceof SyntaxError) return NextResponse.json({ error: "Couldn't read the bill" }, { status: 422 });
     console.error("Gemini bill failed:", error instanceof Error ? error.message : error);
     return NextResponse.json({ error: "AI unavailable" }, { status: 503 });
   }

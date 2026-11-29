@@ -10709,8 +10709,34 @@ input[type="range"]::-moz-range-thumb {
 
 .bi-ok i { background: #2ec27e; color: #fff; }
 .bi-differs i { background: var(--red); color: #fff; }
-.bi-estimate i,
-.bi-unchecked i { background: #eee; color: var(--ink); }
+.bi-info i { background: #eee; color: var(--ink); font-family: Georgia, serif; font-style: italic; }
+
+.bi-limit {
+  font-weight: 700;
+}
+
+.bi-tips {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bi-tips li {
+  padding: 8px 10px;
+  background: #fff8cc;
+  border: 2px solid var(--ink);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+[data-mode="plain"] .bi-tips li {
+  background: var(--plain-bg);
+  border: 0;
+  border-radius: 12px;
+}
 
 .bi-summary {
   font-weight: 700;
@@ -10846,4 +10872,57 @@ input[type="range"]::-moz-range-thumb {
     grid-column: 2;
     margin-top: 18px;
   }
+}
+
+/* Personalised tips: Air Watch's Defence card and the top one on Base */
+.personal-tips {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.personal-tips li {
+  padding: 9px 11px;
+  background: var(--yellow);
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.personal-tips-head {
+  margin-top: 10px;
+  color: var(--ink);
+  font-family: var(--label);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.home-tip {
+  margin: 18px 16px 0;
+}
+
+[data-mode="plain"] .personal-tips li {
+  background: #e3eeff;
+  color: var(--plain-text);
+  border: 0;
+  border-radius: 12px;
+  box-shadow: none;
+  font-weight: 500;
+}
+
+[data-mode="plain"] .personal-tips-head {
+  color: var(--plain-text);
+  font-family: inherit;
+  text-transform: none;
+}
+
+[data-mode="plain"] .home-tip {
+  margin: 10px 16px 0;
 }

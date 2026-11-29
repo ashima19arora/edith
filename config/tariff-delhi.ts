@@ -1,8 +1,7 @@
-// Delhi domestic electricity tariff and the Delhi government subsidy, used by lib/bill.ts.
+// Delhi domestic electricity tariff, taxes and the Delhi government subsidy, used by lib/bill.ts.
 //
-// To update: change the numbers below and the "checked" line next to them. Every value says where it
-// came from. `verified: false` marks a value no official page was found for, and Check (lib/bill.ts)
-// only reports a mismatch against verified values. Unverified ones are used for estimates only.
+// To update: change the numbers below and the "Checked" line next to them. Every value says where it
+// came from. Anything a new tariff order changes is in this one file.
 
 export interface Slab {
   upTo: number | null; // Units a month; null for the top slab
@@ -18,15 +17,13 @@ export const DELHI_TARIFF = {
   // Source: DERC, "Electricity Tariff Schedule for FY 2021-22, BRPL, BYPL, TPDDL & NDMC", item 1.1
   // Domestic individual connections, applicable from 1 October 2021.
   // https://www.bsesdelhi.com/documents/55701/92678/Tariff_Schedule_for_FY_2021_22.pdf
-  // Also annexed to the DERC press note: https://www.derc.gov.in/sites/default/files/Press%20Release%202022%20Eng%2030.09.2021.pdf
-  // Checked 29 Nov 2026. DERC's tariff order page listed nothing newer than true-up orders, and
-  // secondary sites quote the same rates for 2025-26, so this is taken as still in force. Confirm
-  // against the next DERC tariff order.
-  scheduleName: "DERC tariff schedule FY 2021-22 (from 1 Oct 2021)",
-  verified: true,
+  // Still in force: BSES's Citizen's Charter, with a sample bill for Feb–Mar 2025, quotes this same
+  // schedule (tariff order dated 30 Sep 2021). https://www.bsesdelhi.com/documents/55701/92585/citizens-charter.pdf
+  // Checked 29 Nov 2026. DERC's tariff order page (https://www.derc.gov.in/tarriff-orders) lists no newer order.
+  scheduleName: "DERC tariff schedule FY 2021-22, still in force",
 
-  // Applied slab by slab (telescopic). The schedule lists the slabs; the slab-by-slab reading is
-  // how DISCOM bills show it, not stated in the schedule itself.
+  // Applied slab by slab, with each slab's size prorated by the days billed in each calendar month
+  // (Citizen's Charter, "200/total days in month x days in use").
   slabs: [
     { upTo: 200, rate: 3.0 },
     { upTo: 400, rate: 4.5 },
@@ -35,8 +32,7 @@ export const DELHI_TARIFF = {
     { upTo: null, rate: 8.0 },
   ] satisfies Slab[],
 
-  // Per kW of sanctioned load per month, charged on the whole load at the band's rate (note 1: on
-  // sanctioned load for domestic consumers).
+  // Per kW of sanctioned load per month, on the whole load at the band's rate (schedule note 1).
   fixed: [
     { upToKw: 2, perKw: 20 },
     { upToKw: 5, perKw: 50 },
@@ -45,30 +41,33 @@ export const DELHI_TARIFF = {
     { upToKw: null, perKw: 250 },
   ] satisfies FixedBand[],
 
-  // Note 7 of the same schedule: for BRPL, BYPL and TPDDL, on basic fixed + energy charges only.
+  // Schedule note 7: for BRPL, BYPL and TPDDL, on basic fixed + energy charges only.
   deficitSurchargePct: 8,
   pensionSurchargePct: 7,
   surchargeDiscoms: ["BRPL", "BYPL", "TPDDL"],
-
-  // Assumption, not from the schedule: slabs and fixed charges are per month, so a bill for a
-  // different number of days is scaled by days / 30.
-  daysPerMonth: 30,
 };
 
-// PPAC (power purchase adjustment) changes by DISCOM and by quarter, and no current official figure
-// was found. It isn't predicted: projections reuse the share it took of the last bill.
-export const PPAC = { verified: false };
+// Electricity tax. BSES Citizen's Charter, "Your electricity bill", item 7: "levied at 5% on (Energy
+// Charges + surcharge on Energy Charges + PPAC on Energy Charges)". Levied under MCD bye-laws, so
+// it's checked for the three DISCOMs only, not NDMC. Checked 29 Nov 2026.
+export const ELECTRICITY_TAX = { pct: 5 };
 
-// Electricity tax. The schedule (note 14) says taxes are extra but gives no rate. 5% on energy +
-// fixed charges is what secondary sites report; no official page was found. Checked 29 Nov 2026.
-export const ELECTRICITY_TAX = { pct: 5, verified: false };
+// PPAC (power purchase adjustment) is set by DERC from time to time and differs by DISCOM, so it
+// isn't kept here. It's read off each bill; plans reuse the last bill's rate. Charter item 5: on
+// fixed and energy charges.
 
-// Delhi government domestic subsidy. No official notification could be read; this is how news and
-// calculator sites describe it (e.g. https://www.oneindia.com/india/delhi-power-subsidy-aadhaar-now-mandatory-to-get-free-electricity-benefits-8233949.html).
-// Checked 29 Nov 2026. It needs a yearly opt-in, and its renewal for 2026-27 wasn't confirmed.
+// Delhi government domestic subsidy.
+// - Power Department, GNCTD, FY 2025-26 solar guide: "100% electricity subsidy" up to 200 units,
+//   "Existing electricity subsidy up to 800/month" for 201-400, and "not available where gross
+//   consumption exceeds 400 units/month". https://solar.delhi.gov.in/public/assets/solar/for-more-information.pdf
+// - BSES Rajdhani FAQ (Power Dept order F.11(111)/2012/Power/Vol-III/1417-1427, 20 Apr 2020): the
+//   Rs 800 is applied on the total current bill including PPAC, tax and surcharges, and both limits
+//   are prorated by days billed. https://www.bsesdelhi.com/web/brpl/faq
+// - Economic Survey of Delhi 2023-24: voluntary, only for consumers who opt in, from 1 Oct 2022.
+// Checked 29 Nov 2026. Renewal for FY 2026-27 not found yet, so plans only count it when the last
+// bill actually showed a subsidy.
 export const DELHI_SUBSIDY = {
-  verified: false,
-  freeUpTo: 200, // Units a month: the whole bill is covered
-  halfUpTo: 400, // Units a month: half the bill is covered, up to the cap
-  halfCap: 800, // Rupees
+  freeUpTo: 200, // Units a month: the whole current bill is covered
+  capUpTo: 400, // Units a month: up to the cap is covered
+  cap: 800, // Rupees a month
 };

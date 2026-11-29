@@ -15,14 +15,17 @@ import {
   weekTrend,
   worstWindow,
 } from "@/lib/airspace";
+import type { FamilyProfile } from "@/lib/family";
+import { loadHousehold } from "@/lib/family-store";
 import { nextGoTime } from "@/lib/home";
-import { AIR_TEXT as TEXT, LABELS } from "@/lib/labels";
+import { AIR_TEXT as TEXT, LABELS, TIPS_TEXT } from "@/lib/labels";
 import { exerciseBlocks } from "@/lib/lives";
 import { getAccount, storeFor } from "@/lib/storage";
 import { nowIST } from "@/lib/time";
 import { useMode } from "@/lib/theme";
 import type { Checkin, Mode, SetupAnswers } from "@/lib/types";
 import { AppShell } from "./app-shell";
+import { PersonalTipList, usePersonalTips } from "./personal-tips";
 
 const SCALE: [string, number][] = [["a", 10], ["b", 10], ["c", 20], ["d", 20], ["e", 20], ["f", 20]];
 const slug = (category: string) => category.replace(" ", "-").toLowerCase();
@@ -118,6 +121,7 @@ export function AirScreen() {
   const mode = useMode();
   const [setup, setSetup] = useState<SetupAnswers | null>(null);
   const [checkins, setCheckins] = useState<Checkin[]>([]);
+  const [profiles, setProfiles] = useState<FamilyProfile[]>([]);
   const [result, setResult] = useState<AirResult | null>(null);
   const [checkedAt, setCheckedAt] = useState<number | null>(null);
   const [spinning, setSpinning] = useState(false);
@@ -134,6 +138,11 @@ export function AirScreen() {
       if (!saved) return router.replace("/app/style");
       setSetup(saved);
       setCheckins(foundCheckins);
+      if (account.kind === "user") {
+        loadHousehold(account.id, nowIST().date)
+          .then((house) => setProfiles(house?.profiles ?? []))
+          .catch(() => setProfiles([]));
+      }
       setResult(await loadAir(saved));
       setCheckedAt(Date.now());
     }
@@ -166,7 +175,9 @@ export function AirScreen() {
   const allDay = air?.pm25Mean != null ? cigarettesOutAllDay(air.pm25Mean) : null;
   const elapsed = dayHours.filter((h) => h.time <= today.time);
   const soFar = setup && air ? cigarettesSoFar(elapsed, outdoorHoursSoFar(blocks, today.time), setup.purifier) : null;
-  const tips = air && setup ? defenceTips(mode, air.category, setup, go) : [];
+  const personal = usePersonalTips(setup, checkins, profiles, today.time);
+  const covered = new Set(personal.map((t) => TIPS_TEXT.covers[t.kind]).filter(Boolean));
+  const tips = air && setup ? defenceTips(mode, air.category, setup, go).filter((t) => !t.id || !covered.has(t.id)) : [];
   const area = setup?.location.area.startsWith("Using") ? TEXT.yourLocation : setup?.location.area;
   const main = air ? pollutants[0]?.id ?? "pm25" : "pm25";
   const headlineMain = (air?.mainPollutant ?? main) as keyof typeof TEXT.pollutants;
@@ -277,6 +288,12 @@ export function AirScreen() {
 
             <section className="card defence-card">
               <p className="ctag">{LABELS.protection[mode]}{TEXT.forAir[mode](air.category)}</p>
+              {personal.length > 0 && (
+                <>
+                  <p className="personal-tips-head">{TIPS_TEXT.title[mode]}</p>
+                  <PersonalTipList tips={personal} />
+                </>
+              )}
               <ul className="defence-rows">
                 {tips.map((tip) => (
                   <li key={tip.text}>

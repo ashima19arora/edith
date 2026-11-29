@@ -111,7 +111,9 @@ export interface BillDetails {
   energyCharges: number | null;
   fixedCharges: number | null;
   subsidy: number | null; // As a positive amount taken off
-  surcharges: number | null; // PPAC, the 8% deficit surcharge and the 7% pension surcharge together
+  ppac: number | null; // Power purchase adjustment
+  deficitSurcharge: number | null; // The 8% towards Delhi's accumulated deficit
+  pensionSurcharge: number | null; // The 7% for pensions of former DVB staff
   electricityTax: number | null;
   otherCharges: number | null;
   arrears: number | null; // Negative for a credit

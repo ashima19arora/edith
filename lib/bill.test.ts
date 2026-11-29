@@ -4,13 +4,15 @@ import {
   checkBill,
   computeBill,
   decodeBill,
+  electricityTax,
   energyCharge,
   fixedCharge,
   latestBill,
+  monthShare,
   overlappingBill,
   planBill,
-  ppacShareOf,
-  surchargePct,
+  ppacRateOf,
+  subsidyFor,
 } from "./bill";
 import type { Bill, BillDetails, Checkin, EnergyLog, SetupAnswers } from "./types";
 
@@ -35,22 +37,25 @@ const setup: SetupAnswers = {
   flights: { domestic: "0", international: "0" },
 };
 
-const noDetails: BillDetails = {
+// A real-shaped BRPL bill for 300 units in September at 2 kW, with PPAC at 10%.
+const details: BillDetails = {
   discom: "BRPL",
   category: "Domestic",
   sanctionedLoadKw: 2,
   energyCharges: 1050,
   fixedCharges: 40,
-  subsidy: 654,
-  surcharges: 200,
-  electricityTax: 54.5,
+  ppac: 109,
+  deficitSurcharge: 87.2,
+  pensionSurcharge: 76.3,
+  electricityTax: 61.95,
   otherCharges: null,
+  subsidy: 800,
   arrears: null,
-  totalPayable: 690.5,
+  totalPayable: 624.45,
   dueDate: "2026-10-15",
 };
 
-const september: Bill = { periodStart: "2026-09-01", periodEnd: "2026-09-30", units: 300, source: "photo", details: noDetails };
+const september: Bill = { periodStart: "2026-09-01", periodEnd: "2026-09-30", units: 300, source: "photo", details };
 
 function checkin(date: string, energy: Partial<EnergyLog>): Checkin {
   return {
@@ -66,17 +71,21 @@ function checkin(date: string, energy: Partial<EnergyLog>): Checkin {
   };
 }
 
+const statuses = (bill: Bill) => Object.fromEntries(checkBill(bill).map((r) => [r.key, r.status]));
+
 describe("tariff", () => {
-  it("charges slab by slab", () => {
+  it("prorates by the days in each calendar month", () => {
+    expect(monthShare("2026-09-01", "2026-09-30")).toBeCloseTo(1);
+    expect(monthShare("2026-02-01", "2026-02-28")).toBeCloseTo(1);
+    expect(monthShare("2026-01-17", "2026-02-15")).toBeCloseTo(15 / 31 + 15 / 28);
+  });
+
+  it("charges slab by slab, with prorated slabs", () => {
     expect(energyCharge(150)).toBe(450);
     expect(energyCharge(238)).toBe(771);
     expect(energyCharge(500)).toBe(2150);
     expect(energyCharge(1300)).toBe(600 + 900 + 2600 + 2800 + 800);
-  });
-
-  it("scales slabs to the bill's length", () => {
-    // A 60-day bill gets twice the room in each slab.
-    expect(energyCharge(400, 60)).toBe(1200);
+    expect(energyCharge(400, 2)).toBe(1200);
   });
 
   it("charges the whole load at its band's rate", () => {
@@ -87,34 +96,42 @@ describe("tariff", () => {
     expect(fixedCharge(30)).toBe(7500);
   });
 
-  it("adds the 8% and 7% surcharges except for NDMC", () => {
-    expect(surchargePct("BRPL")).toBe(15);
-    expect(surchargePct(null)).toBe(15);
-    expect(surchargePct("NDMC")).toBe(0);
+  it("taxes energy, its 8% surcharge and its share of PPAC at 5%", () => {
+    expect(electricityTax(1050, 40, 109, "BRPL")).toBeCloseTo(61.95);
+    expect(electricityTax(1050, 40, 109, "NDMC")).toBe(0);
   });
 
-  it("applies the subsidy rule, including the cliff above the half-subsidy limit", () => {
-    expect(computeBill(150, { loadKw: 2, discom: "BRPL" }).total).toBe(0);
-    expect(computeBill(300, { loadKw: 2, discom: "BRPL" }).total).toBeCloseTo(654);
-    expect(computeBill(400, { loadKw: 2, discom: "BRPL" }).total).toBeCloseTo(1048);
-    expect(computeBill(401, { loadKw: 2, discom: "BRPL" }).total).toBeCloseTo(1855.8);
-    expect(computeBill(300, { loadKw: 2, discom: "BRPL", subsidy: false }).total).toBeCloseTo(1308);
+  it("covers the whole bill up to 200 units and up to Rs 800 up to 400", () => {
+    expect(subsidyFor(200, 700)).toBe(700);
+    expect(subsidyFor(300, 1424)).toBe(800);
+    expect(subsidyFor(300, 500)).toBe(500);
+    expect(subsidyFor(401, 1900)).toBe(0);
+    expect(subsidyFor(205, 700, 31 / 30)).toBe(700); // A longer bill gets a bigger free limit
   });
 
-  it("works out last bill's PPAC share from what's left after the fixed surcharges", () => {
-    // 200 printed - 15% of 1090 = 36.5 PPAC, over 1090.
-    expect(ppacShareOf(noDetails)).toBeCloseTo(36.5 / 1090);
-    expect(ppacShareOf(undefined)).toBe(0);
-    expect(ppacShareOf({ ...noDetails, surcharges: 10 })).toBe(0);
+  it("adds it all up", () => {
+    expect(computeBill(150, { loadKw: 2, discom: "BRPL", subsidy: true }).total).toBe(0);
+    expect(computeBill(300, { loadKw: 2, discom: "BRPL", ppacRate: 0.1, subsidy: true }).total).toBeCloseTo(624.45);
+    expect(computeBill(300, { loadKw: 2, discom: "BRPL", ppacRate: 0.1 }).total).toBeCloseTo(1424.45);
+    expect(computeBill(401, { loadKw: 2, discom: "BRPL", subsidy: true }).total).toBeCloseTo(1859.826);
+    expect(computeBill(300, { loadKw: 2, discom: "NDMC" }).total).toBe(1090);
+  });
+
+  it("reads PPAC's rate off a bill", () => {
+    expect(ppacRateOf(details)).toBeCloseTo(0.1);
+    expect(ppacRateOf(undefined)).toBe(0);
+    expect(ppacRateOf({ ...details, ppac: null })).toBe(0);
   });
 });
 
 describe("decode", () => {
   it("lists only the printed charges, in bill order", () => {
-    expect(decodeBill(noDetails).map((l) => l.key)).toEqual([
+    expect(decodeBill(details).map((l) => l.key)).toEqual([
       "energyCharges",
       "fixedCharges",
-      "surcharges",
+      "ppac",
+      "deficitSurcharge",
+      "pensionSurcharge",
       "electricityTax",
       "subsidy",
       "totalPayable",
@@ -124,45 +141,49 @@ describe("decode", () => {
 });
 
 describe("check", () => {
-  it("passes a bill that matches the tariff and adds up", () => {
-    const rows = Object.fromEntries(checkBill(september).map((r) => [r.key, r.status]));
-    expect(rows).toEqual({
+  it("passes a correct bill line by line", () => {
+    expect(statuses(september)).toEqual({
       energyCharges: "ok",
       fixedCharges: "ok",
-      surcharges: "unchecked",
-      electricityTax: "estimate",
-      subsidy: "estimate",
+      ppac: "info",
+      deficitSurcharge: "ok",
+      pensionSurcharge: "ok",
+      electricityTax: "ok",
+      subsidy: "ok",
       totalPayable: "ok",
     });
   });
 
-  it("flags a wrong energy charge and says what was expected", () => {
-    const row = checkBill({ ...september, details: { ...noDetails, energyCharges: 1200, totalPayable: 840.5 } })[0];
+  it("flags a wrong line and says what was expected", () => {
+    const row = checkBill({ ...september, details: { ...details, energyCharges: 1200 } })[0];
     expect(row).toMatchObject({ key: "energyCharges", status: "differs", printed: 1200, expected: 1050 });
   });
 
   it("allows small rounding differences", () => {
-    expect(checkBill({ ...september, details: { ...noDetails, energyCharges: 1053 } })[0].status).toBe("ok");
+    expect(statuses({ ...september, details: { ...details, energyCharges: 1053, totalPayable: 625 } }).energyCharges).toBe("ok");
+  });
+
+  it("accepts a whole-month amount for a bill that isn't a calendar month", () => {
+    // 15 Jan - 15 Feb prorates to a bit over a month; a DISCOM billing a flat month still matches.
+    const bill: Bill = { ...september, periodStart: "2026-01-15", periodEnd: "2026-02-14", details: { ...details, totalPayable: null } };
+    expect(statuses(bill).energyCharges).toBe("ok");
   });
 
   it("flags a total the parts don't add up to", () => {
-    const total = checkBill({ ...september, details: { ...noDetails, totalPayable: 900 } }).find((r) => r.key === "totalPayable");
-    expect(total).toMatchObject({ status: "differs", reason: "partsMissing", expected: 690.5 });
+    const total = checkBill({ ...september, details: { ...details, totalPayable: 900 } }).find((r) => r.key === "totalPayable");
+    expect(total).toMatchObject({ status: "differs", reason: "partsMissing" });
   });
 
-  it("flags surcharges below the 15% the schedule sets", () => {
-    const row = checkBill({ ...september, details: { ...noDetails, surcharges: 50 } }).find((r) => r.key === "surcharges");
-    expect(row).toMatchObject({ status: "differs", reason: "belowFloor" });
+  it("explains a missing subsidy as not opted in, not as an error", () => {
+    const row = checkBill({ ...september, details: { ...details, subsidy: null, totalPayable: null } }).find((r) => r.key === "subsidy");
+    expect(row).toMatchObject({ status: "info", reason: "notOptedIn", expected: 800 });
   });
 
-  it("can't check fixed charges without the load", () => {
-    const row = checkBill({ ...september, details: { ...noDetails, sanctionedLoadKw: null } }).find((r) => r.key === "fixedCharges");
-    expect(row).toMatchObject({ status: "unchecked", reason: "noLoad" });
-  });
-
-  it("never marks an unverified rule as wrong", () => {
-    const rows = checkBill({ ...september, details: { ...noDetails, subsidy: 5, electricityTax: 999, totalPayable: null } });
-    expect(rows.filter((r) => r.status === "differs")).toEqual([]);
+  it("skips what doesn't apply to NDMC, and fixed charges without a load", () => {
+    const rows = statuses({ ...september, details: { ...details, discom: "NDMC", sanctionedLoadKw: null, totalPayable: null } });
+    expect(rows.deficitSurcharge).toBeUndefined();
+    expect(rows.electricityTax).toBeUndefined();
+    expect(rows.fixedCharges).toBe("info");
   });
 
   it("has nothing to check on a typed-in bill", () => {
@@ -172,19 +193,28 @@ describe("check", () => {
 
 describe("plan", () => {
   const bill: Bill = { periodStart: "2026-09-01", periodEnd: "2026-09-30", units: 240, source: "manual" };
+  const today = "2026-10-13";
 
-  it("projects from the last bill and finds the limit it's heading over", () => {
-    const plan = planBill({ bill, checkins: [], setup, today: "2026-10-13", calibration: 1 });
-    expect(plan).toMatchObject({ cycleStart: "2026-10-01", cycleEnd: "2026-10-30", remaining: 18, soFar: 96, projected: 240 });
-    expect(plan.limit).toEqual({ units: 200, kind: "free" });
-    expect(plan.over).toBe(40);
-    expect(plan.extraInr).toBeCloseTo(492);
-    expect(plan.dailyTarget).toBeCloseTo(104 / 18);
+  it("projects the cycle and the limit it's heading over", () => {
+    const plan = planBill({ bill, checkins: [], setup, today, calibration: 1 })!;
+    const share = monthShare("2026-10-01", "2026-10-30");
+    expect(plan).toMatchObject({ cycleStart: "2026-10-01", cycleEnd: "2026-10-30", remaining: 18, soFar: 96, projected: 240, subsidy: "assumed" });
+    expect(plan.limit).toEqual({ units: 200 * share, kind: "free" });
+    expect(plan.over).toBeCloseTo(240 - 200 * share);
+    expect(plan.projectedInr).toBeCloseTo(computeBill(240, { share, subsidy: true }).total);
+    expect(plan.extraInr).toBeCloseTo(plan.projectedInr); // Under the free limit the bill would be 0
+    expect(plan.dailyTarget).toBeCloseTo((200 * share - 96) / 18);
     expect(plan.cuts).toEqual([]);
   });
 
-  it("offers AC cuts from setup and says whether they get under the limit", () => {
-    const plan = planBill({ bill, checkins: [], setup: { ...setup, acs: 1 }, today: "2026-10-13", calibration: 1 });
+  it("uses the full tariff when the last bill had no subsidy", () => {
+    const plan = planBill({ bill: { ...september, units: 240, details: { ...details, subsidy: 0 } }, checkins: [], setup, today, calibration: 1 })!;
+    expect(plan.subsidy).toBe("no");
+    expect(plan.limit?.kind).toBe("slab");
+  });
+
+  it("offers AC tips from setup and says whether they get under the limit", () => {
+    const plan = planBill({ bill, checkins: [], setup: { ...setup, acs: 1 }, today, calibration: 1 })!;
     expect(plan.cuts.map((c) => c.kind)).toEqual(["acSetting", "acHour"]);
     expect(plan.cuts[0].units).toBeCloseTo(1.2 * 5 * 0.24 * 18);
     expect(plan.cuts[1].units).toBeCloseTo(1.2 * 18);
@@ -194,7 +224,7 @@ describe("plan", () => {
 
   it("uses this cycle's check-ins once there are three", () => {
     const checkins = ["2026-10-01", "2026-10-02", "2026-10-03"].map((d) => checkin(d, { geyser: "long" }));
-    const plan = planBill({ bill, checkins, setup, today: "2026-10-13", calibration: 1 });
+    const plan = planBill({ bill, checkins, setup, today, calibration: 1 })!;
     // 7.5 kWh a day logged (6 base + 1.5 geyser), the other 9 days at the bill's 8.
     expect(plan.soFar).toBeCloseTo(94.5);
     expect(plan.projected).toBeCloseTo(229.5);
@@ -204,16 +234,15 @@ describe("plan", () => {
   });
 
   it("reports room under the next limit", () => {
-    const plan = planBill({ bill: { ...bill, units: 150 }, checkins: [], setup, today: "2026-10-13", calibration: 1 });
-    expect(plan.limit).toEqual({ units: 200, kind: "free" });
-    expect(plan.over).toBe(-50);
+    const plan = planBill({ bill: { ...bill, units: 150 }, checkins: [], setup, today, calibration: 1 })!;
+    expect(plan.limit?.kind).toBe("free");
+    expect(plan.over).toBeLessThan(0);
     expect(plan.extraInr).toBe(0);
   });
 
-  it("rolls forward to the current cycle and marks an old bill", () => {
-    const plan = planBill({ bill, checkins: [], setup, today: "2026-12-20", calibration: 1 });
-    expect(plan.cycleStart).toBe("2026-11-30");
-    expect(plan.stale).toBe(true);
+  it("moves on one cycle, but won't plan from an old bill", () => {
+    expect(planBill({ bill, checkins: [], setup, today: "2026-11-05", calibration: 1 })?.cycleStart).toBe("2026-10-31");
+    expect(planBill({ bill, checkins: [], setup, today: "2026-12-20", calibration: 1 })).toBeNull();
   });
 });
 

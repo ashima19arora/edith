@@ -1,7 +1,7 @@
 // Every user-facing name and line of copy, for both modes. Nothing else should hardcode them.
 
 import { APPLIANCE_CUTS } from "@/config/appliances";
-import { DELHI_SUBSIDY, DELHI_TARIFF } from "@/config/tariff-delhi";
+import { DELHI_SUBSIDY, DELHI_TARIFF, ELECTRICITY_TAX } from "@/config/tariff-delhi";
 import type { Mode } from "./types";
 
 type Pair = Record<Mode, string>;
@@ -312,7 +312,7 @@ export const LEGAL = {
     },
     {
       heading: "Services that handle data for me",
-      body: "Supabase stores accounts and signed-in data. Vercel hosts the app. Google provides sign-in. Open-Meteo receives place names you search for, and coordinates, to return air quality and locations. If road distance is turned on, Google Maps receives your base location and the address you type. If AI features are turned on, Google Gemini receives your biggest footprint source and a list of possible daily tips to choose today's tip; any question you type to EDITH, with your air readings, routine, household and footprint numbers (including the names you gave family profiles, but not your own name, email or coordinates); and any electricity bill photo or PDF you choose to upload, so it can read the units and dates. I don't store the file, only those details. A bill can show your name and address, so crop a photo if you prefer. If you use location access, your browser asks your permission first, and BigDataCloud receives your coordinates and IP address to name your area. The sign-in screen uses the rough location Vercel works out from your IP address to show your city's air, and doesn't save it.",
+      body: "Supabase stores accounts and signed-in data. Vercel hosts the app. Google provides sign-in. Open-Meteo receives place names you search for, and coordinates, to return air quality and locations. If road distance is turned on, Google Maps receives your base location and the address you type. If AI features are turned on, Google Gemini receives your biggest footprint source and a list of possible daily tips to choose today's tip; any question you type to EDITH, with your air readings, routine, household and footprint numbers (including the names you gave family profiles, but not your own name, email or coordinates); any electricity bill photo or PDF you choose to upload, so it can read the units, dates and charges (I don't store the file, only those details); and the bill plan and air tips EDITH works out for you, so it can word them more naturally. Those tips can include a family profile's name. A bill can show your name and address, so crop a photo if you prefer. If you use location access, your browser asks your permission first, and BigDataCloud receives your coordinates and IP address to name your area. The sign-in screen uses the rough location Vercel works out from your IP address to show your city's air, and doesn't save it.",
     },
     {
       heading: "Keeping and deleting your data",
@@ -706,7 +706,9 @@ export const BILL_INSIGHTS_TEXT = {
     names: {
       energyCharges: "Energy charges",
       fixedCharges: "Fixed charges",
-      surcharges: "PPAC and surcharges",
+      ppac: "PPAC",
+      deficitSurcharge: `${DELHI_TARIFF.deficitSurchargePct}% surcharge`,
+      pensionSurcharge: "Pension surcharge",
       electricityTax: "Electricity tax",
       otherCharges: "Other charges",
       subsidy: "Government subsidy",
@@ -716,11 +718,13 @@ export const BILL_INSIGHTS_TEXT = {
     why: {
       energyCharges: () => `What your units cost. Each unit costs more the more you use in a month: ${slabList()} units.`,
       fixedCharges: () => "A monthly charge for your sanctioned load, the kW your connection is approved for. You pay it even if you use nothing.",
-      surcharges: () =>
-        `PPAC passes on changes in what your DISCOM pays for power, and changes every few months. On top are ${DELHI_TARIFF.deficitSurchargePct}% towards Delhi's old power deficit and ${DELHI_TARIFF.pensionSurchargePct}% for pensions of former DVB staff.`,
-      electricityTax: () => "A tax collected on top of the tariff.",
+      ppac: () => "Power purchase adjustment. It passes on changes in what your DISCOM pays for power, and DERC resets it every few months.",
+      deficitSurcharge: () => `${DELHI_TARIFF.deficitSurchargePct}% of energy and fixed charges, towards Delhi's old power deficit.`,
+      pensionSurcharge: () => `${DELHI_TARIFF.pensionSurchargePct}% of energy and fixed charges, for pensions of former DVB staff.`,
+      electricityTax: () => `${ELECTRICITY_TAX.pct}% on your energy charges and the surcharges on them.`,
       otherCharges: () => "Anything else billed this time, like meter rent or a late fee.",
-      subsidy: () => `Delhi government pays part of the bill for homes using up to ${DELHI_SUBSIDY.halfUpTo} units a month, if you've opted in.`,
+      subsidy: () =>
+        `Delhi government pays the whole bill up to ${DELHI_SUBSIDY.freeUpTo} units a month, and up to ₹${DELHI_SUBSIDY.cap} of it up to ${DELHI_SUBSIDY.capUpTo} units, if you've opted in.`,
       arrears: () => "Money left over from earlier bills. A minus means you're in credit.",
       totalPayable: () => "What to pay by the due date.",
     },
@@ -729,43 +733,86 @@ export const BILL_INSIGHTS_TEXT = {
   check: {
     title: pair("Fact Check", "Is it right?"),
     allOk: "Everything EDITH could check matches the tariff.",
-    someDiffer: (n: number) => (n === 1 ? "1 line looks off. Worth asking your DISCOM." : `${n} lines look off. Worth asking your DISCOM.`),
+    someDiffer: (n: number) => (n === 1 ? "1 line doesn't match. Look at it on the bill, then ask your DISCOM if it's still off." : `${n} lines don't match. Look at them on the bill, then ask your DISCOM if they're still off.`),
+    misread: "Several lines don't match, which usually means the photo was misread. Try a clearer, flatter photo.",
     nothing: "Not enough was readable on this bill to check it.",
     ok: "Matches the tariff",
     differs: (printed: number, expected: number) => `${inr(printed)} on the bill, ${inr(expected)} expected`,
     noLoad: "Sanctioned load wasn't readable, so this can't be checked.",
-    ppac: "Includes PPAC, which changes every few months, so EDITH can't check it exactly.",
-    belowFloor: (floor: number) => `Lower than the ${DELHI_TARIFF.deficitSurchargePct + DELHI_TARIFF.pensionSurchargePct}% surcharges alone (${inr(floor)}). It may have been misread.`,
-    estimate: (expected: number) => `EDITH estimates ${inr(expected)}. The rule isn't confirmed yet, so treat this as a guide.`,
-    partsMissing: (parts: number) => `The charges add up to ${inr(parts)}. A line may not have been read, or ask your DISCOM.`,
+    ppacRate: (pct: number) => `${pct.toFixed(1)}% of energy and fixed charges this time. DERC sets it, so there's nothing to check.`,
+    notOptedIn: (expected: number) =>
+      `No subsidy on this bill. At this usage it would take off about ${inr(expected)}. It's opt-in each year, through your DISCOM.`,
+    partsMissing: (parts: number) => `The charges add up to ${inr(parts)}. A line may not have been read.`,
     source: `Rates from the ${DELHI_TARIFF.scheduleName}.`,
   },
 
   plan: {
     title: pair("Game Plan", "This month's plan"),
-    limitName: (kind: "free" | "half" | "slab", units: number) =>
-      kind === "free" ? `${Math.round(units)} free-units limit` : kind === "half" ? `${Math.round(units)}-unit half-subsidy limit` : `${Math.round(units)}-unit slab`,
-    overLine: (projected: number, over: number, limit: string, extra: number) =>
-      `You're on track for ~${unitsOf(projected)}, ${Math.round(over)} over the ${limit}, which costs ~${inr(extra)} more.`,
-    underLine: (projected: number, under: number, limit: string) => `You're on track for ~${unitsOf(projected)}, ${Math.round(under)} under the ${limit}.`,
-    noLimitLine: (projected: number) => `You're on track for ~${unitsOf(projected)} this cycle.`,
+    keepGoing: (projected: number, rupees: number) =>
+      `If you keep going like this, you'll use ~${unitsOf(projected)} this cycle, a bill of about ${inr(rupees)}.`,
+    limitName: (kind: "free" | "capped" | "slab", units: number) =>
+      kind === "free" ? `${Math.round(units)} free-units limit` : kind === "capped" ? `${Math.round(units)}-unit subsidy limit` : `${Math.round(units)}-unit slab`,
+    overLine: (over: number, limit: string, extra: number) => `That's ${Math.round(over)} over the ${limit}, which costs ~${inr(extra)} more.`,
+    underLine: (under: number, limit: string) => `That's ${Math.round(under)} under the ${limit}.`,
     target: (perDay: number, days: number) => `Keep below ${perDay.toFixed(1)} units a day for the next ${days} ${days === 1 ? "day" : "days"}.`,
     basisBill: "Based on your last bill. Daily check-ins make this sharper.",
     basisCheckins: (n: number) => `Based on your last bill and ${n} check-ins this cycle.`,
-    stale: "Your latest bill is a while old. Snap a newer one for an up-to-date plan.",
-    cutName: {
-      acSetting: `AC at ${APPLIANCE_CUTS.acSuggestedSetting} °C instead of ${APPLIANCE_CUTS.acUsualSetting} °C`,
-      acHour: `${APPLIANCE_CUTS.acHoursLess} hour less of AC a day`,
-      geyser: `Geyser ${APPLIANCE_CUTS.geyserShortMinutes} min instead of ${APPLIANCE_CUTS.geyserLongMinutes}`,
-      heater: `${APPLIANCE_CUTS.heaterHoursLess} hour less of the heater a day`,
+    subsidyAssumed: "Assumes you get the Delhi subsidy. Snap the bill itself to know for sure.",
+    noSubsidy: "Your last bill had no subsidy, so this uses the full tariff.",
+    stale: "Your latest bill is a while old. Snap a newer one to plan this cycle.",
+    tip: {
+      acSetting: (acs: number, units: number, rupees: number) =>
+        `Set your ${acs === 1 ? "AC" : `${acs} ACs`} to ${APPLIANCE_CUTS.acSuggestedSetting} °C instead of ${APPLIANCE_CUTS.acUsualSetting} °C: about ${unitsOf(units)} and ${inr(rupees)} less this cycle.`,
+      acHour: (acs: number, units: number, rupees: number) =>
+        `Run ${acs === 1 ? "the AC" : "each AC"} ${APPLIANCE_CUTS.acHoursLess} hour less a day: about ${unitsOf(units)} and ${inr(rupees)} less this cycle.`,
+      geyser: (_acs: number, units: number, rupees: number) =>
+        `Keep the geyser to ${APPLIANCE_CUTS.geyserShortMinutes} min instead of ${APPLIANCE_CUTS.geyserLongMinutes}: about ${unitsOf(units)} and ${inr(rupees)} less this cycle.`,
+      heater: (_acs: number, units: number, rupees: number) =>
+        `Run the heater ${APPLIANCE_CUTS.heaterHoursLess} hour less a day: about ${unitsOf(units)} and ${inr(rupees)} less this cycle.`,
     },
-    cutSaves: (units: number, rupees: number) => `~${unitsOf(units)} · ~${inr(rupees)}`,
     cutsUnder: (units: number) => `Together these save ~${unitsOf(units)}, enough to stay under the limit.`,
     cutsShort: (units: number) => `Together these save ~${unitsOf(units)}, not quite enough to get under the limit.`,
     cutsTotal: (units: number, rupees: number) => `Together these save ~${unitsOf(units)}, about ${inr(rupees)}.`,
-    noCuts: "No appliance cuts fit your home this cycle.",
-    estimateNote: "Estimates from the tariff and your setup. The subsidy rule isn't confirmed yet.",
+    noCuts: "No appliance changes fit your home this cycle. Check in daily so EDITH can spot some.",
+    estimateNote: "Estimates from the DERC tariff, your last bill's PPAC and your setup answers.",
   },
+};
+
+const clockAt = (minutes: number) => {
+  const h = Math.floor(minutes / 60) % 24;
+  const m = minutes % 60;
+  const twelve = h % 12 === 0 ? 12 : h % 12;
+  return `${twelve}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "am" : "pm"}`;
+};
+const hourClock = (hour: number) => clockAt(hour * 60);
+const pct = (share: number) => `~${Math.round(share * 100)}%`;
+const RIDE: Record<string, string> = {
+  metro: "metro ride",
+  bus: "bus ride",
+  auto: "auto ride",
+  cab: "cab ride",
+  "two-wheeler": "ride",
+  car: "drive",
+  walk: "walk",
+  cycle: "cycle ride",
+};
+const joinNames = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0]);
+
+export const TIPS_TEXT = {
+  title: pair("Your Moves", "Tips for you"),
+  commute: (t: { leg?: "out" | "back"; mode?: string; day: "today" | "tomorrow"; usualHour: number; bestHour: number; usualAqi: number; bestAqi: number; cut: number }) =>
+    t.leg === "back"
+      ? `Your ${hourClock(t.usualHour)} ${RIDE[t.mode ?? "walk"]} home ${t.day} hits AQI ~${t.usualAqi}. Leaving at ${hourClock(t.bestHour)} (AQI ~${t.bestAqi}) cuts your exposure by ${pct(t.cut)}.`
+      : `Your ${hourClock(t.usualHour)} ${RIDE[t.mode ?? "walk"]} ${t.day} hits AQI ~${t.usualAqi}. Leaving at ${hourClock(t.bestHour)} (AQI ~${t.bestAqi}) cuts your exposure by ${pct(t.cut)}.`,
+  exercise: (t: { exercise?: "mornings" | "evenings"; day: "today" | "tomorrow"; usualHour: number; bestHour: number; usualAqi: number; bestAqi: number; cut: number }) =>
+    `Your usual ${t.exercise === "mornings" ? "morning" : "evening"} workout ${t.day} is in AQI ~${t.usualAqi}. ${hourClock(t.bestHour)}–${hourClock(t.bestHour + 1)} is the cleanest hour (AQI ~${t.bestAqi}), ${pct(t.cut)} less exposure.` +
+    (t.bestAqi >= 301 ? " Or work out indoors." : ""),
+  dog: (t: { name?: string; day: "today" | "tomorrow"; usualHour: number; bestHour: number; usualAqi: number; bestAqi: number }) =>
+    `Walk ${t.name ?? "your dog"} at ${hourClock(t.bestHour)} ${t.day}, the cleanest hour (AQI ~${t.bestAqi}, against ~${t.usualAqi} at ${hourClock(t.usualHour)}).`,
+  purifier: (t: { day: "today" | "tomorrow"; turnHour: number; turnAqi: number; startMinutes: number; who: string[] }) =>
+    `Air turns Very Poor around ${hourClock(t.turnHour)} ${t.day === "today" ? "tonight" : "tomorrow night"} (AQI ~${t.turnAqi}). Start the purifier at ${clockAt(t.startMinutes)} so the room is clean before ${t.who.length ? joinNames(t.who) : "everyone"} ${t.who.length === 1 ? "sleeps" : "sleep"}.`,
+  // Generic lines a specific tip already covers, so the list doesn't say the same thing twice.
+  covers: { exercise: "skipExercise", dog: "dog", purifier: "purifierOn" } as Record<string, string>,
 };
 
 export const AIR_TEXT = {

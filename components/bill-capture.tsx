@@ -39,6 +39,18 @@ function monthRange(month: string) {
   return { periodStart: `${month}-01`, periodEnd: new Date(Date.UTC(year, m, 0)).toISOString().slice(0, 10) };
 }
 
+// A PDF goes as it is. A photo is shrunk; if the browser can't open it (some HEIC photos), the
+// original goes instead when it's small enough. Null when it's too big to send.
+async function prepare(file: File, pdf: boolean): Promise<{ image: string; mime: string } | null> {
+  if (pdf) return { image: await base64Of(file), mime: "application/pdf" };
+  try {
+    return { image: await shrink(file), mime: "image/jpeg" };
+  } catch {
+    if (file.size > MAX_PDF_BYTES || !file.type.startsWith("image/")) return null;
+    return { image: await base64Of(file), mime: file.type };
+  }
+}
+
 interface BillCaptureProps {
   account: Account;
   month: string; // The month this bill most likely covers
@@ -60,15 +72,17 @@ export function BillCapture({ account, month, className, estimate, bills = [], h
   const [error, setError] = useState("");
 
   async function save(bill: Bill) {
-    // A family member may have added it already: the footprint counts one bill per home, once.
-    const already = overlappingBill(bills, bill);
-    if (already) {
-      setExisting(already);
-      onExisting?.(already);
-      return;
-    }
     try {
       const store = storeFor(account);
+      // A family member may have added it already: the footprint counts one bill per home, once.
+      // Ask the store again rather than trusting what the screen loaded earlier.
+      const latest = await store.getBills().catch(() => bills);
+      const already = overlappingBill(latest, bill);
+      if (already) {
+        setExisting(already);
+        onExisting?.(already);
+        return;
+      }
       await store.saveBill(bill);
       await store.addXp([{ date: nowIST().date, kind: "bill", xp: XP.bill }]);
       setSaved(bill);
@@ -93,15 +107,21 @@ export function BillCapture({ account, month, className, estimate, bills = [], h
     setState("reading");
     setError("");
     try {
-      const image = pdf ? await base64Of(file) : await shrink(file);
+      const upload = await prepare(file, pdf);
+      if (!upload) {
+        setState("manual");
+        return setError(TEXT.tooBig);
+      }
       const response = await fetch("/api/bill", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ image, mime: pdf ? "application/pdf" : "image/jpeg" }),
+        body: JSON.stringify(upload),
       });
       if (!response.ok) throw new Error("Couldn't read the bill");
       const read = (await response.json()) as BillRead;
-      await save({ ...read, source: "photo" });
+      // Dates that couldn't be read fall back to the month this bill most likely covers.
+      const period = read.periodStart && read.periodEnd ? { periodStart: read.periodStart, periodEnd: read.periodEnd } : monthRange(month);
+      await save({ units: read.units, ...period, details: read.details, source: "photo" });
     } catch {
       setState("manual");
       setError(TEXT.readFailed);

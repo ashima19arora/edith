@@ -134,6 +134,7 @@ export function outdoorHoursSoFar(blocks: TimeBlock[], now: string): Set<number>
 export interface Tip {
   text: string;
   tag?: "family" | "pet";
+  id?: "skipExercise" | "dog" | "purifierOn"; // So a personalised tip can stand in for it
 }
 
 // Actions that change with the air, and fit who actually lives at this home.
@@ -149,9 +150,9 @@ export function defenceTips(mode: Mode, category: AqiCategory, setup: SetupAnswe
   } else {
     if (category !== "Poor") tips.push({ text: text.n95 });
     tips.push({ text: when ? text.windowsTill(when) : text.windowsShut });
-    if (setup.purifier !== "no") tips.push({ text: text.purifierOn });
+    if (setup.purifier !== "no") tips.push({ text: text.purifierOn, id: "purifierOn" });
     else tips.push({ text: text.cleanRoom });
-    if (setup.exercise !== "no") tips.push({ text: text.skipExercise });
+    if (setup.exercise !== "no") tips.push({ text: text.skipExercise, id: "skipExercise" });
   }
 
   const care = setup.extraCare.filter((c) => c === "children" || c === "elderly" || c === "breathing" || c === "heart");
@@ -159,7 +160,7 @@ export function defenceTips(mode: Mode, category: AqiCategory, setup: SetupAnswe
   if (category === "Moderate" && setup.extraCare.includes("breathing")) tips.push({ text: text.sensitive, tag: "family" });
 
   if (isBad(category) || category === "Moderate") {
-    if (setup.pets.dog > 0) tips.push({ text: text.dog(setup.pets.dog, windowName), tag: "pet" });
+    if (setup.pets.dog > 0) tips.push({ text: text.dog(setup.pets.dog, windowName), tag: "pet", id: "dog" });
     if (setup.pets.bird > 0) tips.push({ text: text.bird, tag: "pet" });
     if (setup.pets.cat > 0 || setup.pets.other > 0) tips.push({ text: text.otherPets, tag: "pet" });
   }

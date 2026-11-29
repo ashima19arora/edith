@@ -52,14 +52,26 @@ describe("bill route", () => {
     expect((await post({ image: "aGVsbG8=", mime: "text/plain" })).status).toBe(400);
   });
 
-  it("rejects an unreadable bill, nonsense units and bad dates", async () => {
+  it("rejects an unreadable bill, nonsense units and a broken reply", async () => {
     configure();
     geminiSays('{"units": null}');
     expect((await post(valid)).status).toBe(422);
     geminiSays('{"units": -5, "period_start": "2026-09-01", "period_end": "2026-09-30"}');
     expect((await post(valid)).status).toBe(422);
-    geminiSays('{"units": 300, "period_start": "September", "period_end": "2026-09-30"}');
+    geminiSays("not json at all");
     expect((await post(valid)).status).toBe(422);
+  });
+
+  it("still returns the units when the dates can't be read", async () => {
+    configure();
+    geminiSays('{"units": 300, "period_start": "September", "period_end": "2026-09-30"}');
+    expect(await (await post(valid)).json()).toMatchObject({ units: 300, periodStart: null, periodEnd: null });
+  });
+
+  it("reads a reply wrapped in a code fence", async () => {
+    configure();
+    geminiSays(["```json", '{"units": 320, "period_start": "01-09-2026", "period_end": "30-09-2026"}', "```"].join("\n"));
+    expect(await (await post(valid)).json()).toMatchObject({ units: 320, periodStart: "2026-09-01", periodEnd: "2026-09-30" });
   });
 
   it("rejects bad uploads without calling Gemini", async () => {

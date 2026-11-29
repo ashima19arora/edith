@@ -9,7 +9,7 @@ import type { Bill, BillDetails, Checkin, Discom, SetupAnswers } from "./types";
 
 const DAY_MS = 86_400_000;
 
-// Placeholder: load assumed for estimates when the bill doesn't show it. The common smallest band.
+// Placeholder: load assumed for estimates when the bill doesn't show it. The smallest band.
 export const DEFAULT_LOAD_KW = 2;
 
 // A printed line within this of the expected amount counts as matching (rounding, part-rupee steps).
@@ -30,91 +30,93 @@ export function billDays(bill: Pick<Bill, "periodStart" | "periodEnd">): number 
   return daysBetween(bill.periodStart, bill.periodEnd) + 1;
 }
 
-function monthFactor(days: number): number {
-  return days / DELHI_TARIFF.daysPerMonth;
+// How many months' worth of slab a period gets: each day counts 1 / the days in its month, as BSES
+// prorates ("200/total days in month x days in use"). A full calendar month is exactly 1.
+export function monthShare(start: string, end: string): number {
+  let share = 0;
+  for (let day = start; day <= end; day = addDays(day, 1)) {
+    const d = new Date(day);
+    share += 1 / new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  }
+  return Math.round(share * 1e6) / 1e6; // So a full month is exactly 1, not 0.9999…
 }
 
 // --- The tariff ---
 
-export function energyCharge(units: number, days = DELHI_TARIFF.daysPerMonth): number {
-  const factor = monthFactor(days);
+export function energyCharge(units: number, share = 1): number {
   let charge = 0;
   let below = 0;
   for (const slab of DELHI_TARIFF.slabs) {
-    const top = slab.upTo === null ? Infinity : slab.upTo * factor;
+    const top = slab.upTo === null ? Infinity : slab.upTo * share;
     if (units > below) charge += (Math.min(units, top) - below) * slab.rate;
     below = top;
   }
   return charge;
 }
 
-export function fixedCharge(loadKw: number, days = DELHI_TARIFF.daysPerMonth): number {
+export function fixedCharge(loadKw: number, share = 1): number {
   const band = DELHI_TARIFF.fixed.find((b) => b.upToKw === null || loadKw <= b.upToKw)!;
-  return loadKw * band.perKw * monthFactor(days);
+  return loadKw * band.perKw * share;
 }
 
-function hasSurcharges(discom: Discom | null | undefined): boolean {
-  // NDMC isn't charged them; when the DISCOM is unknown, assume one of the three that are.
-  return discom == null || discom === "other" || DELHI_TARIFF.surchargeDiscoms.includes(discom);
-}
-
-export function surchargePct(discom: Discom | null | undefined): number {
-  return hasSurcharges(discom) ? DELHI_TARIFF.deficitSurchargePct + DELHI_TARIFF.pensionSurchargePct : 0;
-}
-
-// The share of the bill subsidy for a given gross amount. Unverified rule; see the config.
-export function subsidyFor(units: number, gross: number, days = DELHI_TARIFF.daysPerMonth): number {
-  const factor = monthFactor(days);
-  if (units <= DELHI_SUBSIDY.freeUpTo * factor) return gross;
-  if (units <= DELHI_SUBSIDY.halfUpTo * factor) return Math.min(gross / 2, DELHI_SUBSIDY.halfCap * factor);
-  return 0;
+// NDMC isn't charged the 8% and 7%, nor the MCD electricity tax. Unknown DISCOMs are assumed to be
+// one of the three that are, as most Delhi homes are.
+function isNdmc(discom: Discom | null | undefined): boolean {
+  return discom === "NDMC";
 }
 
 export interface BillOptions {
+  share?: number; // From monthShare
   loadKw?: number | null;
-  days?: number;
   discom?: Discom | null;
-  ppacShare?: number; // PPAC as a share of energy + fixed, taken from a real bill
-  subsidy?: boolean;
+  ppacRate?: number; // PPAC as a share of energy + fixed, from a real bill
+  subsidy?: boolean; // Whether this home gets the Delhi subsidy
 }
 
 export interface ComputedBill {
   energy: number;
   fixed: number;
-  surcharges: number; // Including PPAC
+  ppac: number;
+  deficitSurcharge: number;
+  pensionSurcharge: number;
   tax: number;
   subsidy: number;
   total: number;
 }
 
+// The Delhi subsidy on a current bill. Whole bill up to 200 units, up to Rs 800 up to 400, both prorated.
+export function subsidyFor(units: number, currentBill: number, share = 1): number {
+  if (units <= DELHI_SUBSIDY.freeUpTo * share) return currentBill;
+  if (units <= DELHI_SUBSIDY.capUpTo * share) return Math.min(currentBill, DELHI_SUBSIDY.cap * share);
+  return 0;
+}
+
+export function electricityTax(energy: number, fixed: number, ppac: number, discom: Discom | null | undefined): number {
+  if (isNdmc(discom)) return 0;
+  const ppacOnEnergy = energy + fixed > 0 ? (ppac * energy) / (energy + fixed) : 0;
+  return (ELECTRICITY_TAX.pct / 100) * (energy * (1 + DELHI_TARIFF.deficitSurchargePct / 100) + ppacOnEnergy);
+}
+
 export function computeBill(units: number, options: BillOptions = {}): ComputedBill {
-  const days = options.days ?? DELHI_TARIFF.daysPerMonth;
-  const energy = energyCharge(units, days);
-  const fixed = fixedCharge(options.loadKw ?? DEFAULT_LOAD_KW, days);
+  const share = options.share ?? 1;
+  const energy = energyCharge(units, share);
+  const fixed = fixedCharge(options.loadKw ?? DEFAULT_LOAD_KW, share);
   const base = energy + fixed;
-  const surcharges = base * (surchargePct(options.discom) / 100 + (options.ppacShare ?? 0));
-  const tax = base * (ELECTRICITY_TAX.pct / 100);
-  const gross = base + surcharges + tax;
-  const subsidy = options.subsidy === false ? 0 : subsidyFor(units, gross, days);
-  return { energy, fixed, surcharges, tax, subsidy, total: gross - subsidy };
+  const ndmc = isNdmc(options.discom);
+  const ppac = base * (options.ppacRate ?? 0);
+  const deficitSurcharge = ndmc ? 0 : (base * DELHI_TARIFF.deficitSurchargePct) / 100;
+  const pensionSurcharge = ndmc ? 0 : (base * DELHI_TARIFF.pensionSurchargePct) / 100;
+  const tax = electricityTax(energy, fixed, ppac, options.discom);
+  const current = base + ppac + deficitSurcharge + pensionSurcharge + tax;
+  const subsidy = options.subsidy ? subsidyFor(units, current, share) : 0;
+  return { energy, fixed, ppac, deficitSurcharge, pensionSurcharge, tax, subsidy, total: current - subsidy };
 }
 
-// PPAC on the last bill as a share of its energy + fixed charges, or 0 when it can't be told.
-export function ppacShareOf(details: BillDetails | undefined): number {
-  if (!details || details.energyCharges === null || details.fixedCharges === null || details.surcharges === null) return 0;
+// PPAC on a bill as a share of its energy + fixed charges, or 0 when it can't be told.
+export function ppacRateOf(details: BillDetails | undefined): number {
+  if (!details || details.energyCharges === null || details.fixedCharges === null || details.ppac === null) return 0;
   const base = details.energyCharges + details.fixedCharges;
-  if (base <= 0) return 0;
-  const ppac = details.surcharges - base * (surchargePct(details.discom) / 100);
-  return Math.min(1, Math.max(0, ppac / base));
-}
-
-function optionsFor(bill: Bill, days = billDays(bill)): BillOptions {
-  return {
-    loadKw: bill.details?.sanctionedLoadKw ?? null,
-    days,
-    discom: bill.details?.discom ?? null,
-    ppacShare: ppacShareOf(bill.details),
-  };
+  return base > 0 ? Math.min(1, Math.max(0, details.ppac / base)) : 0;
 }
 
 // --- Decode ---
@@ -122,7 +124,9 @@ function optionsFor(bill: Bill, days = billDays(bill)): BillOptions {
 export type ChargeKey =
   | "energyCharges"
   | "fixedCharges"
-  | "surcharges"
+  | "ppac"
+  | "deficitSurcharge"
+  | "pensionSurcharge"
   | "electricityTax"
   | "otherCharges"
   | "subsidy"
@@ -132,7 +136,9 @@ export type ChargeKey =
 const CHARGE_ORDER: ChargeKey[] = [
   "energyCharges",
   "fixedCharges",
-  "surcharges",
+  "ppac",
+  "deficitSurcharge",
+  "pensionSurcharge",
   "electricityTax",
   "otherCharges",
   "subsidy",
@@ -156,80 +162,79 @@ export function decodeBill(details: BillDetails | undefined): DecodeLine[] {
 
 // --- Check ---
 
-export type CheckStatus = "ok" | "differs" | "estimate" | "unchecked";
+export type CheckStatus = "ok" | "differs" | "info";
 
 export interface CheckRow {
-  key: "energyCharges" | "fixedCharges" | "surcharges" | "electricityTax" | "subsidy" | "totalPayable";
+  key: ChargeKey;
   printed: number;
   expected: number | null;
   status: CheckStatus;
-  reason?: "noLoad" | "ppac" | "unverified" | "partsMissing" | "belowFloor";
+  reason?: "noLoad" | "ppacRate" | "notOptedIn" | "partsMissing";
 }
 
-function compare(printed: number, expected: number): CheckStatus {
-  return Math.abs(printed - expected) <= tolerance(expected) ? "ok" : "differs";
+// A line matches if it's close to the prorated amount or, in case a DISCOM bills a whole month, the
+// plain monthly one.
+function matches(printed: number, ...expected: number[]): boolean {
+  return expected.some((e) => Math.abs(printed - e) <= tolerance(e));
 }
 
-// Recomputes what it can. Only lines set by the verified tariff can be "differs"; the rest are
-// shown as estimates, so an unconfirmed rule never accuses a bill of being wrong.
+function row(key: ChargeKey, printed: number, expected: number, alternative = expected): CheckRow {
+  return { key, printed, expected, status: matches(printed, expected, alternative) ? "ok" : "differs" };
+}
+
+// Recomputes each line the tariff fixes, and whether the printed parts add up to the total.
 export function checkBill(bill: Bill): CheckRow[] {
   const d = bill.details;
   if (!d) return [];
-  const days = billDays(bill);
+  const share = monthShare(bill.periodStart, bill.periodEnd);
   const rows: CheckRow[] = [];
+  const e = d.energyCharges;
+  const f = d.fixedCharges;
 
-  if (d.energyCharges !== null) {
-    const expected = energyCharge(bill.units, days);
-    rows.push({ key: "energyCharges", printed: d.energyCharges, expected, status: compare(d.energyCharges, expected) });
+  if (e !== null) rows.push(row("energyCharges", e, energyCharge(bill.units, share), energyCharge(bill.units)));
+
+  if (f !== null) {
+    rows.push(
+      d.sanctionedLoadKw !== null
+        ? row("fixedCharges", f, fixedCharge(d.sanctionedLoadKw, share), fixedCharge(d.sanctionedLoadKw))
+        : { key: "fixedCharges", printed: f, expected: null, status: "info", reason: "noLoad" },
+    );
   }
 
-  if (d.fixedCharges !== null) {
-    if (d.sanctionedLoadKw !== null) {
-      const expected = fixedCharge(d.sanctionedLoadKw, days);
-      rows.push({ key: "fixedCharges", printed: d.fixedCharges, expected, status: compare(d.fixedCharges, expected) });
-    } else {
-      rows.push({ key: "fixedCharges", printed: d.fixedCharges, expected: null, status: "unchecked", reason: "noLoad" });
+  if (e !== null && f !== null) {
+    const base = e + f;
+    if (d.ppac !== null) rows.push({ key: "ppac", printed: d.ppac, expected: base > 0 ? (d.ppac / base) * 100 : null, status: "info", reason: "ppacRate" });
+    if (!isNdmc(d.discom)) {
+      if (d.deficitSurcharge !== null) rows.push(row("deficitSurcharge", d.deficitSurcharge, (base * DELHI_TARIFF.deficitSurchargePct) / 100));
+      if (d.pensionSurcharge !== null) rows.push(row("pensionSurcharge", d.pensionSurcharge, (base * DELHI_TARIFF.pensionSurchargePct) / 100));
+      if (d.electricityTax !== null) rows.push(row("electricityTax", d.electricityTax, electricityTax(e, f, d.ppac ?? 0, d.discom)));
     }
-  }
 
-  if (d.surcharges !== null && d.energyCharges !== null && d.fixedCharges !== null) {
-    // The 8% + 7% are fixed by the schedule; PPAC on top changes every quarter, so only a floor is known.
-    const floor = (d.energyCharges + d.fixedCharges) * (surchargePct(d.discom) / 100);
-    const below = d.surcharges < floor - tolerance(floor);
-    rows.push({
-      key: "surcharges",
-      printed: d.surcharges,
-      expected: floor,
-      status: below ? "differs" : "unchecked",
-      reason: below ? "belowFloor" : "ppac",
-    });
-  }
+    const current = base + (d.ppac ?? 0) + (d.deficitSurcharge ?? 0) + (d.pensionSurcharge ?? 0) + (d.electricityTax ?? 0);
+    const expectedSubsidy = subsidyFor(bill.units, current, share);
+    if (d.subsidy !== null && d.subsidy > 0) {
+      rows.push(row("subsidy", d.subsidy, expectedSubsidy, subsidyFor(bill.units, current)));
+    } else if (expectedSubsidy > 0) {
+      // Within the subsidy limits but none given: most likely not opted in this year. Not a billing error.
+      rows.push({ key: "subsidy", printed: 0, expected: expectedSubsidy, status: "info", reason: "notOptedIn" });
+    }
 
-  if (d.electricityTax !== null && d.energyCharges !== null && d.fixedCharges !== null) {
-    const expected = (d.energyCharges + d.fixedCharges) * (ELECTRICITY_TAX.pct / 100);
-    rows.push({ key: "electricityTax", printed: d.electricityTax, expected, status: "estimate", reason: "unverified" });
-  }
-
-  if (d.subsidy !== null) {
-    const gross = [d.energyCharges, d.fixedCharges, d.surcharges, d.electricityTax].reduce<number>((sum, v) => sum + (v ?? 0), 0);
-    const expected = subsidyFor(bill.units, gross, days);
-    rows.push({ key: "subsidy", printed: d.subsidy, expected, status: "estimate", reason: "unverified" });
-  }
-
-  if (d.totalPayable !== null && d.energyCharges !== null && d.fixedCharges !== null) {
-    // Plain arithmetic: do the printed parts add up to the printed total?
-    const parts =
-      d.energyCharges + d.fixedCharges + (d.surcharges ?? 0) + (d.electricityTax ?? 0) + (d.otherCharges ?? 0) + (d.arrears ?? 0) - (d.subsidy ?? 0);
-    const status = compare(d.totalPayable, parts);
-    rows.push({ key: "totalPayable", printed: d.totalPayable, expected: parts, status, reason: status === "differs" ? "partsMissing" : undefined });
+    if (d.totalPayable !== null) {
+      const parts = current + (d.otherCharges ?? 0) + (d.arrears ?? 0) - (d.subsidy ?? 0);
+      const total = row("totalPayable", d.totalPayable, parts);
+      rows.push(total.status === "differs" ? { ...total, reason: "partsMissing" } : total);
+    }
   }
 
   return rows;
 }
 
+// Several mismatches at once usually mean the photo was misread, not that the bill is wrong.
+export const MISREAD_AT = 3;
+
 // --- Plan ---
 
-export type LimitKind = "free" | "half" | "slab";
+export type LimitKind = "free" | "capped" | "slab";
 
 export interface Limit {
   units: number;
@@ -251,16 +256,17 @@ export interface Plan {
   remaining: number;
   soFar: number;
   projected: number;
+  projectedInr: number; // The bill this cycle is heading for
+  subsidy: "yes" | "no" | "assumed"; // From the last bill; assumed when it was typed in
   limit: Limit | null;
   over: number; // Projected units above the limit; negative means under it
   extraInr: number; // What going over costs; 0 when under
-  dailyTarget: number | null; // Units a day to stay at or under the limit, null if out of reach
+  dailyTarget: number | null; // Units a day to stay at or under the limit
   cuts: Cut[];
   cutsUnits: number;
   cutsInr: number; // All the cuts together, which can differ from adding each one's saving
   cutsGetUnder: boolean;
   checkinDays: number;
-  stale: boolean; // The latest bill is more than a cycle old
 }
 
 export interface PlanInput {
@@ -271,31 +277,20 @@ export interface PlanInput {
   calibration: number; // From currentCalibration, so check-in estimates match this home's bills
 }
 
-function limitsFor(days: number): Limit[] {
-  const factor = monthFactor(days);
-  const slabEdges = DELHI_TARIFF.slabs
-    .map((s) => s.upTo)
-    .filter((u): u is number => u !== null && u !== DELHI_SUBSIDY.freeUpTo && u !== DELHI_SUBSIDY.halfUpTo);
-  return [
-    { units: DELHI_SUBSIDY.freeUpTo * factor, kind: "free" as const },
-    { units: DELHI_SUBSIDY.halfUpTo * factor, kind: "half" as const },
-    ...slabEdges.map((u) => ({ units: u * factor, kind: "slab" as const })),
-  ].sort((a, b) => a.units - b.units);
-}
-
 function mean(values: number[]): number {
   return values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0;
 }
 
-export function planBill({ bill, checkins, setup, today, calibration }: PlanInput): Plan {
+// Null when the latest bill is too old to plan from: the next one should have arrived.
+export function planBill({ bill, checkins, setup, today, calibration }: PlanInput): Plan | null {
   const days = Math.min(35, Math.max(25, billDays(bill)));
   let cycleStart = addDays(bill.periodEnd, 1);
-  let cycles = 0;
-  while (daysBetween(cycleStart, today) >= days) {
+  for (let cycles = 0; daysBetween(cycleStart, today) >= days; cycles++) {
+    if (cycles >= 1) return null;
     cycleStart = addDays(cycleStart, days);
-    cycles += 1;
   }
   const cycleEnd = addDays(cycleStart, days - 1);
+  const share = monthShare(cycleStart, cycleEnd);
   const elapsed = Math.max(0, daysBetween(cycleStart, today)); // Days fully gone, not counting today
   const remaining = days - elapsed;
 
@@ -306,12 +301,26 @@ export function planBill({ bill, checkins, setup, today, calibration }: PlanInpu
   const rate = logged.length >= 3 ? mean(logged) : billRate;
   const projected = soFar + rate * remaining;
 
-  const options = { ...optionsFor(bill, days), days };
+  const d = bill.details;
+  const subsidy = !d ? "assumed" : (d.subsidy ?? 0) > 0 ? "yes" : "no";
+  const options: BillOptions = {
+    share,
+    loadKw: d?.sanctionedLoadKw ?? null,
+    discom: d?.discom ?? null,
+    ppacRate: ppacRateOf(d),
+    subsidy: subsidy !== "no",
+  };
   const cost = (units: number) => computeBill(Math.max(0, units), options).total;
 
+  // Limits worth staying under: the subsidy ones if this home gets it, else the slab edges.
+  const edges: Limit[] = DELHI_TARIFF.slabs
+    .filter((s) => s.upTo !== null)
+    .map((s) => ({
+      units: s.upTo! * share,
+      kind: subsidy === "no" ? "slab" : s.upTo === DELHI_SUBSIDY.freeUpTo ? "free" : s.upTo === DELHI_SUBSIDY.capUpTo ? "capped" : "slab",
+    }));
   // The lowest limit still within reach that the cycle is heading over; else the next one above.
-  const limits = limitsFor(days);
-  const limit = limits.find((l) => soFar < l.units && projected > l.units) ?? limits.find((l) => l.units >= projected) ?? null;
+  const limit = edges.find((l) => soFar < l.units && projected > l.units) ?? edges.find((l) => l.units >= projected) ?? null;
   const over = limit ? projected - limit.units : 0;
   const extraInr = limit && over > 0 ? cost(projected) - cost(limit.units) : 0;
   const dailyTarget = limit && remaining > 0 && soFar < limit.units ? (limit.units - soFar) / remaining : null;
@@ -328,6 +337,8 @@ export function planBill({ bill, checkins, setup, today, calibration }: PlanInpu
     remaining,
     soFar,
     projected,
+    projectedInr: cost(projected),
+    subsidy,
     limit,
     over,
     extraInr,
@@ -337,14 +348,13 @@ export function planBill({ bill, checkins, setup, today, calibration }: PlanInpu
     cutsInr: cuts.length ? cost(projected) - cost(projected - cutsUnits) : 0,
     cutsGetUnder: !!limit && over > 0 && projected - cutsUnits <= limit.units,
     checkinDays: inCycle.length,
-    stale: cycles >= 2,
   };
 }
 
 // Cuts that fit this home, from setup and how the recent check-ins say the appliances are used.
 function cutsFor(setup: SetupAnswers, recent: Checkin[], today: string, calibration: number, remaining: number): Omit<Cut, "inr">[] {
   const cuts: Omit<Cut, "inr">[] = [];
-  const perDay = (kwh: number) => kwh * calibration * remaining;
+  const overCycle = (kwhPerDay: number) => kwhPerDay * calibration * remaining;
 
   if (setup.acs > 0) {
     const acHours = recent.length
@@ -353,19 +363,19 @@ function cutsFor(setup: SetupAnswers, recent: Checkin[], today: string, calibrat
     const acKwh = setup.acs * AC_KW * acHours;
     if (acKwh > 0) {
       const degrees = APPLIANCE_CUTS.acSuggestedSetting - APPLIANCE_CUTS.acUsualSetting;
-      cuts.push({ kind: "acSetting", units: perDay(acKwh * APPLIANCE_CUTS.acSavingPerDegree * degrees) });
+      cuts.push({ kind: "acSetting", units: overCycle(acKwh * APPLIANCE_CUTS.acSavingPerDegree * degrees) });
       if (acHours > APPLIANCE_CUTS.acHoursLess) {
-        cuts.push({ kind: "acHour", units: perDay(setup.acs * AC_KW * APPLIANCE_CUTS.acHoursLess) });
+        cuts.push({ kind: "acHour", units: overCycle(setup.acs * AC_KW * APPLIANCE_CUTS.acHoursLess) });
       }
     }
   }
 
   if (recent.length) {
     const longShare = recent.filter((c) => c.energy.geyser === "long").length / recent.length;
-    if (longShare > 0) cuts.push({ kind: "geyser", units: perDay(longShare * (GEYSER_KWH.long - GEYSER_KWH.short)) });
+    if (longShare > 0) cuts.push({ kind: "geyser", units: overCycle(longShare * (GEYSER_KWH.long - GEYSER_KWH.short)) });
 
     const heaterHours = mean(recent.map((c) => c.energy.heaterHours));
-    if (heaterHours > 0) cuts.push({ kind: "heater", units: perDay(HEATER_KW * Math.min(APPLIANCE_CUTS.heaterHoursLess, heaterHours)) });
+    if (heaterHours > 0) cuts.push({ kind: "heater", units: overCycle(HEATER_KW * Math.min(APPLIANCE_CUTS.heaterHoursLess, heaterHours)) });
   }
 
   return cuts;

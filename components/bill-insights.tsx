@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { checkBill, decodeBill, latestBill, planBill, type CheckRow, type Plan } from "@/lib/bill";
+import { checkBill, decodeBill, latestBill, MISREAD_AT, planBill, type CheckRow, type Plan } from "@/lib/bill";
 import { currentCalibration } from "@/lib/checkin";
 import { BILL_INSIGHTS_TEXT as TEXT, LABELS } from "@/lib/labels";
 import { useMode } from "@/lib/theme";
@@ -24,7 +24,7 @@ export function BillInsights({ bills, checkins, setup, today }: BillInsightsProp
     [bill, bills, checkins, setup, today],
   );
 
-  if (!bill || !plan) {
+  if (!bill) {
     return (
       <div className="bi-empty">
         <strong>{TEXT.emptyTitle}</strong>
@@ -41,15 +41,15 @@ export function BillInsights({ bills, checkins, setup, today }: BillInsightsProp
         <span>{TEXT.billFor(bill.units, bill.periodStart, bill.periodEnd)}</span>
         {d?.dueDate && <span>{TEXT.dueBy(d.dueDate)}</span>}
       </p>
+      {plan ? <PlanSection plan={plan} setup={setup} mode={mode} /> : <p className="bi-note">{TEXT.plan.stale}</p>}
       {d ? (
         <>
-          <Decode bill={bill} mode={mode} />
           <Check rows={checkBill(bill)} mode={mode} />
+          <Decode bill={bill} mode={mode} />
         </>
       ) : (
         <p className="bi-note">{TEXT.manualOnly}</p>
       )}
-      <PlanSection plan={plan} mode={mode} />
     </div>
   );
 }
@@ -75,21 +75,21 @@ function Decode({ bill, mode }: { bill: Bill; mode: Mode }) {
   );
 }
 
-const STATUS_MARK = { ok: "✓", differs: "!", estimate: "≈", unchecked: "–" } as const;
+const STATUS_MARK = { ok: "✓", differs: "!", info: "i" } as const;
 
 function rowNote(row: CheckRow): string {
-  if (row.status === "ok") return TEXT.check.ok;
   if (row.reason === "noLoad") return TEXT.check.noLoad;
-  if (row.reason === "ppac") return TEXT.check.ppac;
-  if (row.reason === "belowFloor") return TEXT.check.belowFloor(row.expected ?? 0);
-  if (row.reason === "unverified") return TEXT.check.estimate(row.expected ?? 0);
+  if (row.reason === "ppacRate") return TEXT.check.ppacRate(row.expected ?? 0);
+  if (row.reason === "notOptedIn") return TEXT.check.notOptedIn(row.expected ?? 0);
   if (row.reason === "partsMissing") return TEXT.check.partsMissing(row.expected ?? 0);
+  if (row.status === "ok") return TEXT.check.ok;
   return TEXT.check.differs(row.printed, row.expected ?? 0);
 }
 
 function Check({ rows, mode }: { rows: CheckRow[]; mode: Mode }) {
   const differing = rows.filter((r) => r.status === "differs").length;
-  const summary = rows.length === 0 ? TEXT.check.nothing : differing ? TEXT.check.someDiffer(differing) : TEXT.check.allOk;
+  const summary =
+    rows.length === 0 ? TEXT.check.nothing : differing >= MISREAD_AT ? TEXT.check.misread : differing ? TEXT.check.someDiffer(differing) : TEXT.check.allOk;
   return (
     <section className="bi-section">
       <p className="ctag">{TEXT.check.title[mode]}</p>
@@ -113,49 +113,49 @@ function Check({ rows, mode }: { rows: CheckRow[]; mode: Mode }) {
   );
 }
 
-function planLines(plan: Plan): string[] {
+// Every sentence in the plan, worked out here. Gemini may reword them but never change a figure.
+function planLines(plan: Plan, setup: SetupAnswers) {
   const t = TEXT.plan;
   const limit = plan.limit ? t.limitName(plan.limit.kind, plan.limit.units) : null;
-  const headline = !limit
-    ? t.noLimitLine(plan.projected)
+  const together = !plan.cuts.length
+    ? null
     : plan.over > 0
-      ? t.overLine(plan.projected, plan.over, limit, plan.extraInr)
-      : t.underLine(plan.projected, -plan.over, limit);
-  const lines = [headline];
-  if (plan.dailyTarget !== null) lines.push(t.target(plan.dailyTarget, plan.remaining));
-  if (plan.cuts.length) {
-    lines.push(
-      plan.over > 0
-        ? plan.cutsGetUnder ? t.cutsUnder(plan.cutsUnits) : t.cutsShort(plan.cutsUnits)
-        : t.cutsTotal(plan.cutsUnits, plan.cutsInr),
-    );
-  }
-  return lines;
+      ? plan.cutsGetUnder ? t.cutsUnder(plan.cutsUnits) : t.cutsShort(plan.cutsUnits)
+      : t.cutsTotal(plan.cutsUnits, plan.cutsInr);
+  return {
+    keepGoing: t.keepGoing(plan.projected, plan.projectedInr),
+    limit: !limit ? null : plan.over > 0 ? t.overLine(plan.over, limit, plan.extraInr) : t.underLine(-plan.over, limit),
+    target: plan.dailyTarget !== null ? t.target(plan.dailyTarget, plan.remaining) : null,
+    tips: plan.cuts.map((cut) => t.tip[cut.kind](setup.acs, cut.units, cut.inr)),
+    together,
+  };
 }
 
-function PlanSection({ plan, mode }: { plan: Plan; mode: Mode }) {
+function PlanSection({ plan, setup, mode }: { plan: Plan; setup: SetupAnswers; mode: Mode }) {
   const t = TEXT.plan;
-  const [headline, target, together] = useRephrased(planLines(plan));
+  const lines = planLines(plan, setup);
+  const flat = [lines.keepGoing, lines.limit, lines.target, ...lines.tips, lines.together].filter((l): l is string => l !== null);
+  const worded = useRephrased(flat);
+  const say = (line: string | null) => (line === null ? null : worded[flat.indexOf(line)] ?? line);
+
   return (
     <section className="bi-section">
       <p className="ctag">{t.title[mode]}</p>
-      {plan.stale && <p className="bi-note">{t.stale}</p>}
-      <p className={plan.over > 0 ? "bi-headline over" : "bi-headline"}>{headline}</p>
-      {plan.dailyTarget !== null && <p className="bi-target">{target}</p>}
-      <p className="bi-sub">{plan.checkinDays >= 3 ? t.basisCheckins(plan.checkinDays) : t.basisBill}</p>
+      <p className={plan.over > 0 ? "bi-headline over" : "bi-headline"}>{say(lines.keepGoing)}</p>
+      {lines.limit && <p className="bi-limit">{say(lines.limit)}</p>}
+      {lines.target && <p className="bi-target">{say(lines.target)}</p>}
+      <p className="bi-sub">
+        {plan.checkinDays >= 3 ? t.basisCheckins(plan.checkinDays) : t.basisBill}{" "}
+        {plan.subsidy === "assumed" ? t.subsidyAssumed : plan.subsidy === "no" ? t.noSubsidy : ""}
+      </p>
 
       <p className="bi-label">{LABELS.cuts[mode]}</p>
-      {plan.cuts.length ? (
+      {lines.tips.length ? (
         <>
-          <ul className="bi-rows bi-cuts">
-            {plan.cuts.map((cut) => (
-              <li key={cut.kind}>
-                <span><strong>{t.cutName[cut.kind]}</strong></span>
-                <b>{t.cutSaves(cut.units, cut.inr)}</b>
-              </li>
-            ))}
+          <ul className="bi-tips">
+            {lines.tips.map((tip) => <li key={tip}>{say(tip)}</li>)}
           </ul>
-          <p className={plan.cutsGetUnder ? "bi-together good" : "bi-together"}>{together}</p>
+          {lines.together && <p className={plan.cutsGetUnder ? "bi-together good" : "bi-together"}>{say(lines.together)}</p>}
         </>
       ) : (
         <p className="bi-sub">{t.noCuts}</p>
