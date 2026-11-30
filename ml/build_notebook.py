@@ -94,7 +94,7 @@ Three sources, all hourly, up to yesterday:
 |---|---|---|
 | **OpenAQ** (CPCB stations) | PM2.5 measured at government monitoring stations | **Ground truth**, the thing we predict |
 | **Open-Meteo air quality** | CAMS model PM2.5 at the city centre | The **baseline** we want to beat, and a key input |
-| **Open-Meteo weather** | ERA5 temperature, humidity, wind, rain, boundary-layer height | Inputs that drive how pollution builds up or clears |
+| **Open-Meteo weather** | Temperature, humidity, wind, rain, boundary-layer height from Open-Meteo's archive (for this period, ECMWF IFS stitched from the first hours of each forecast run) | Inputs that drive how pollution builds up or clears |
 
 All times are **Indian Standard Time (IST)**. OpenAQ reports in UTC, so `fetch_data.py` already converted it.
 
@@ -454,9 +454,17 @@ dropped, so no test hour ever leaks into training.
 
 code("""
 VAL_START = TEST_START - pd.DateOffset(months=5)
-period = np.select([frame.issue_time >= TEST_START, frame.issue_time >= VAL_START], ["test", "val"], "train")
-boundary = np.select([period == "test", period == "val"], [pd.Timestamp.max, TEST_START], VAL_START)
-frame = frame[frame.target_time < pd.to_datetime(boundary)].assign(period=period[frame.target_time < pd.to_datetime(boundary)])
+
+
+def assign_periods(f):
+    \"\"\"Labels each forecast train / val / test by its issue time, dropping ones whose target crosses a boundary.\"\"\"
+    period = np.select([f.issue_time >= TEST_START, f.issue_time >= VAL_START], ["test", "val"], "train")
+    boundary = pd.to_datetime(np.select([period == "test", period == "val"], [pd.Timestamp.max, TEST_START], VAL_START))
+    keep = f.target_time < boundary
+    return f[keep].assign(period=period[keep])
+
+
+frame = assign_periods(frame)
 train, val, test = (frame[frame.period == p] for p in ["train", "val", "test"])
 split_table = frame.groupby("period").agg(rows=("y", "size"), start=("issue_time", "min"), end=("issue_time", "max")).loc[["train", "val", "test"]]
 split_table
@@ -635,6 +643,68 @@ ax.set_title("LightGBM feature importance (top 15)")
 save(fig, "11_feature_importance")
 """)
 
+md("""
+### Does the weather input flatter the results?
+
+The weather features (for the target hour) come from Open-Meteo's archive. For this period that is **ECMWF IFS,
+stitched from the first few hours of each forecast run**, so it is close to what actually happened. In the app, the
+target hour's weather is a forecast made **up to ~30 hours earlier**, which is a little less accurate. The test above
+could therefore be slightly optimistic. Three checks:
+
+1. **Deployed model, day-ahead weather.** The same model, but every test row's weather replaced by the forecast made
+   a **full day earlier** (Open-Meteo's Previous Runs API). That is *worse* weather than the app usually has, so it
+   is a conservative estimate of live accuracy. (Boundary-layer height is not archived day-ahead, so it stays as is.)
+2. **Retrained on day-ahead weather.** Same settings, trained and tested with day-ahead weather.
+3. **No target-hour weather at all.** Retrained without temperature, humidity, wind, rain and boundary-layer height:
+   the worst case, which also covers boundary-layer height.
+
+Each is compared with raw Open-Meteo **on the same rows**, overall and on the 6–24 hour horizons the app serves.
+""")
+
+code("""
+day_ahead = pd.read_parquet(DATA / "weather_day_ahead.parquet")
+DAY_AHEAD = [c for c in day_ahead.columns if c not in ("city", "time")]
+hourly_d1 = hourly.drop(columns=DAY_AHEAD).merge(day_ahead, on=["city", "time"], how="left")
+frame_d1 = assign_periods(build_frame(hourly_d1, CITIES, issue_every=3))
+frame_d1[FEATURES] = frame_d1[FEATURES].astype("float32")
+train_val_d1, test_d1 = frame_d1[frame_d1.period != "test"], frame_d1[frame_d1.period == "test"]
+
+retrained_d1 = LGBMRegressor(**lgbm.get_params()).fit(train_val_d1[FEATURES], train_val_d1.y)
+NO_WEATHER = [f for f in FEATURES if f not in WEATHER + ["wind_sin", "wind_cos"]]
+no_weather = LGBMRegressor(**lgbm.get_params()).fit(train_val[NO_WEATHER], train_val.y)
+
+
+def gains(rows, predictions):
+    live = (rows.horizon >= 6).to_numpy()
+    mae = mean_absolute_error(rows.y, predictions)
+    return {
+        "MAE": mae,
+        "Open-Meteo MAE": mean_absolute_error(rows.y, rows.om_target),
+        "Better than Open-Meteo (1-24 h)": 1 - mae / mean_absolute_error(rows.y, rows.om_target),
+        "Better than Open-Meteo (6-24 h, what the app shows)": 1 - mean_absolute_error(rows.y[live], predictions[live])
+        / mean_absolute_error(rows.y[live], rows.om_target[live]),
+    }
+
+
+weather_checks = pd.DataFrame({
+    "Deployed model, archive weather (main result)": gains(test, lgbm.predict(test[FEATURES])),
+    "Deployed model, day-ahead weather": gains(test_d1, lgbm.predict(test_d1[FEATURES])),
+    "Retrained on day-ahead weather": gains(test_d1, retrained_d1.predict(test_d1[FEATURES])),
+    "No target-hour weather": gains(test, no_weather.predict(test[NO_WEATHER])),
+}).T
+# The app quotes the lower of the deployed model's two live estimates, so it never claims more than measured.
+LIVE_GAIN = float(weather_checks.loc[["Deployed model, archive weather (main result)", "Deployed model, day-ahead weather"],
+                                     "Better than Open-Meteo (6-24 h, what the app shows)"].min())
+print(f"Figure the app shows (conservative): {LIVE_GAIN:.1%}")
+weather_checks.style.format({"MAE": "{:.2f}", "Open-Meteo MAE": "{:.2f}",
+                             "Better than Open-Meteo (1-24 h)": "{:.1%}", "Better than Open-Meteo (6-24 h, what the app shows)": "{:.1%}"})
+""")
+
+md("""
+If the day-ahead rows stay close to the main result, the model is not leaning on near-perfect weather: most of its
+skill comes from recent station readings and Open-Meteo's PM2.5 (see the feature importance above).
+""")
+
 md("### One week, seen as a user would")
 
 code("""
@@ -658,8 +728,11 @@ md("""
   is a short-range forecast, not a true 24-hours-ahead one. In live use its long-horizon forecasts are a little
   worse, so the real-world gain at long horizons should be at least what we measure here.
 * **City averages, not your street.** The model predicts the average of a few CPCB stations; one street can differ.
-* **Needs fresh readings.** The model leans on the latest station value. With no recent readings, EDITH falls back
-  to Open-Meteo.
+* **Needs recent readings, and OpenAQ is late.** The model leans on the latest station value, but OpenAQ's CPCB
+  feed arrives about 5–6 hours late. So in the app a forecast is issued from a reading ~6 hours old, and what
+  people see is 6–24 hours ahead for the model. The app therefore quotes the improvement measured on those
+  horizons (computed in Deployment, below), not the all-horizon figure. With no reading in the last 8 hours, EDITH
+  falls back to Open-Meteo.
 """)
 
 # =================================================================================================
@@ -677,10 +750,12 @@ import tempfile
 import m2cgen as m2c
 
 js = m2c.export_to_javascript(lgbm, function_name="score")
+# m2cgen indents every nested branch; over half the file is spaces. Dropping them changes nothing in
+# how it runs (every statement ends in ; or a brace) and keeps the full model under ~1 MB.
+js = "\\n".join(line.strip() for line in js.splitlines())
 module = (
     "// EDITH PM2.5 forecast correction model. Generated by ml/EDITH_forecast.ipynb with m2cgen; do not edit.\\n"
     "// Input: features in the order of lib/forecast-meta.json \\"features\\". Output: PM2.5 (µg/m³).\\n"
-    "/* eslint-disable */\\n"
     + js + "\\nexport { score };\\n"
 )
 (APP_LIB / "forecast-model.js").write_text(module, encoding="utf-8")
@@ -706,6 +781,7 @@ code("""
 from fetch_data import CITIES as CITY_CENTRES
 
 kept_stations = stations[stations.city.isin(CITIES)]
+print(f"Improvement the app shows (6-24 hours ahead, conservative weather check): {LIVE_GAIN:.1%}")
 meta = {
     "name": "EDITH PM2.5 forecast correction",
     "trained_until": str(train_val.issue_time.max()),
@@ -722,6 +798,9 @@ meta = {
         "test_mae": {m: round(float(overall.loc[m, "MAE"]), 2) for m in MODELS},
         "test_category_accuracy": {m: round(float(overall.loc[m, "AQI category accuracy"]), 3) for m in MODELS},
         "improvement_vs_open_meteo": round(float(reduction), 3),
+        # OpenAQ's CPCB feed arrives ~5-6 h late, so in the app people mostly see 6-24 hours ahead for the model.
+        # The lower of the archive-weather and day-ahead-weather estimates (see "Does the weather input flatter...").
+        "improvement_live": round(LIVE_GAIN, 3),
         "by_city_improvement": {c: round(float(v), 3) for c, v in by_city["Reduction vs Open-Meteo"].items()},
     },
     "use_model": bool(reduction > 0),
@@ -759,11 +838,13 @@ results = {
     "overall": overall.round(3).to_dict(orient="index"),
     "by_city": by_city.round(3).to_dict(orient="index"),
     "by_horizon": by_horizon.loc[[1, 6, 12, 24]].round(2).to_dict(orient="index"),
+    "by_horizon_all": by_horizon.round(2).to_dict(orient="index"),
     "category_by_horizon": horizon_categories.round(3).to_dict(orient="index"),
     "splits": {k: {"rows": int(v.rows), "start": str(v.start), "end": str(v.end)} for k, v in split_table.iterrows()},
     "cleaning": {k: int(v) for k, v in steps.items()},
     "kept": CITIES, "dropped": DROPPED, "coverage": check.round(3).to_dict(orient="index"),
     "lightgbm": {"trees": int(best.trees), "num_leaves": int(best.num_leaves), "min_child_samples": int(best.min_child_samples)},
+    "weather_checks": weather_checks.round(4).to_dict(orient="index"), "live_gain": LIVE_GAIN,
     "ridge_alpha": best_alpha, "top_features": importance.tail(8)[::-1].round(3).to_dict(),
 }
 (ROOT / "results.json").write_text(json.dumps(results, indent=2, default=str))

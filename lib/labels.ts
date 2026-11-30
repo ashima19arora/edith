@@ -814,6 +814,12 @@ export const HEARTS_TEXT = {
   part: { early: "early morning", morning: "morning", afternoon: "afternoon", evening: "evening", night: "night" } as Record<string, string>,
 };
 
+export const FORECAST_SOURCE_TEXT = {
+  // Rounded down, so the app never claims more than the test set showed.
+  edith: (improvement: number) => `EDITH model · ${Math.floor(improvement * 100)}% more accurate than standard forecast`,
+  standard: "Standard forecast",
+};
+
 export const LOCATION_TEXT = {
   askTitle: "Show the air where you are?",
   askText: "When you travel, EDITH can show the air around you. Your home stays the same for your commute, footprint and bill, and your exact spot stays on this device.",

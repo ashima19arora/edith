@@ -1,0 +1,49 @@
+city,location_id,sensor_id,name,provider,owner,lat,lng,overlap_days,readings,cpcb
+Delhi,5586,12234769,"Sirifort, Delhi - CPCB",CPCB,Central Pollution Control Board,28.5504249,77.2159377,648,52027,True
+Delhi,6356,12235321,"Pusa, Delhi - DPCC",CPCB,Delhi Pollution Control Committee,28.639645,77.146262,648,51496,True
+Delhi,8365,12235083,"Nehru Nagar, Delhi - DPCC",CPCB,Delhi Pollution Control Committee,28.56789,77.250515,648,51492,True
+Delhi,6929,12235047,"Major Dhyan Chand National Stadium, Delhi - DPCC",CPCB,Delhi Pollution Control Committee,28.611281,77.237738,648,50743,True
+Delhi,6957,12235038,"Jawaharlal Nehru Stadium, Delhi - DPCC",CPCB,Delhi Pollution Control Committee,28.58028,77.233829,648,50018,True
+Delhi,5630,12234726,"Shadipur, Delhi - CPCB",CPCB,Central Pollution Control Board,28.6514781,77.1473105,648,49373,True
+Mumbai,3409511,12238576,"Shivaji Nagar, Mumbai - BMC",CPCB,Brihanmumbai Municipal Corporation,19.060498,72.923356,648,49306,True
+Mumbai,3409514,12238603,"Ghatkopar, Mumbai - BMC",CPCB,Brihanmumbai Municipal Corporation,19.083694,72.920967,648,48695,True
+Mumbai,3409486,12238411,"Kherwadi_Bandra East, Mumbai - MPCB",CPCB,Maharashtra Pollution Control Board,19.0632143,72.8456324,648,48159,True
+Mumbai,3409483,12238384,"Chembur, Mumbai - MPCB",CPCB,Maharashtra Pollution Control Board,19.0364585,72.8954371,648,47000,True
+Mumbai,12024,12442196,"Chakala-Andheri East, Mumbai - IITM",CPCB,Indian Institute of Tropical Meteorology,19.11074,72.86084,627,46584,True
+Mumbai,3409482,12238375,"Bandra Kurla Complex, Mumbai - MPCB",CPCB,Maharashtra Pollution Control Board,19.065931,72.862131,648,46314,True
+Kolkata,10904,12235967,"Rabindra Sarobar, Kolkata - WBPCB",CPCB,West Bengal Pollution Control Board,22.51106,88.35142,648,51513,True
+Kolkata,3409509,12238558,"SVSPA Campus, Barrackpore - WBPCB",CPCB,West Bengal Pollution Control Board,22.7605581,88.3617589,648,51390,True
+Kolkata,3409320,12235565,"Rabindra Bharati University, Kolkata - WBPCB",CPCB,West Bengal Pollution Control Board,22.627875,88.3804,648,50238,True
+Kolkata,6950,12235887,"Jadavpur, Kolkata - WBPCB",CPCB,West Bengal Pollution Control Board,22.49929,88.36917,648,50185,True
+Kolkata,5614,12234975,"Padmapukur, Howrah - WBPCB",CPCB,West Bengal Pollution Control Board,22.5687319,88.2797276,648,50007,True
+Kolkata,6946,12235814,"Belur Math, Howrah - WBPCB",CPCB,West Bengal Pollution Control Board,22.629801,88.352017,648,49906,True
+Chennai,10780,12235796,"Manali Village, Chennai - TNPCB",CPCB,Tamil Nadu Pollution Control Board,13.1662,80.2584,648,49546,True
+Chennai,12046,12236290,"Perungudi, Chennai - TNPCB",CPCB,Tamil Nadu Pollution Control Board,12.9533,80.2357,648,47160,True
+Chennai,5655,12235531,"Velachery Res. Area, Chennai - CPCB",CPCB,Central Pollution Control Board,13.0052189,80.2398125,648,46561,True
+Chennai,11579,12236308,"Kodungaiyur, Chennai - TNPCB",CPCB,Tamil Nadu Pollution Control Board,13.1278,80.2642,648,46237,True
+Chennai,2586,12235653,"Manali, Chennai - CPCB",CPCB,Central Pollution Control Board,13.164544,80.26285,648,45015,True
+Chennai,11578,12236299,"Royapuram, Chennai - TNPCB",CPCB,Tamil Nadu Pollution Control Board,13.1036,80.2909,648,44412,True
+Bengaluru,6983,12235258,"Hombegowda Nagar, Bengaluru - KSPCB",CPCB,Karnataka State Pollution Control Board,12.938539,77.5901,645,48677,True
+Bengaluru,6973,12235267,"Jayanagar 5th Block, Bengaluru - KSPCB",CPCB,Karnataka State Pollution Control Board,12.920984,77.584908,648,46088,True
+Bengaluru,6984,12235249,"Hebbal, Bengaluru - KSPCB",CPCB,Karnataka State Pollution Control Board,13.029152,77.585901,648,44029,True
+Bengaluru,6975,12235285,"Silk Board, Bengaluru - KSPCB",CPCB,Karnataka State Pollution Control Board,12.917348,77.622813,648,42592,True
+Bengaluru,6974,12235240,"Bapuji Nagar, Bengaluru - KSPCB",CPCB,Karnataka State Pollution Control Board,12.951913,77.539784,648,41922,True
+Bengaluru,5607,12235370,"Peenya, Bengaluru - CPCB",CPCB,Central Pollution Control Board,13.0270199,77.494094,648,37389,True
+Hyderabad,5647,12242129,"Sanathnagar, Hyderabad - TSPCB",CPCB,Telangana State Pollution Control Board,17.4559458,78.4332152,647,48690,True
+Hyderabad,344140,12237116,"Somajiguda, Hyderabad - TSPCB",CPCB,Telangana State Pollution Control Board,17.417094,78.457437,648,47663,True
+Hyderabad,344103,12237098,"ECIL Kapra, Hyderabad - TSPCB",CPCB,Telangana State Pollution Control Board,17.470431,78.566959,648,46645,True
+Hyderabad,352465,12237089,"New Malakpet, Hyderabad - TSPCB",CPCB,Telangana State Pollution Control Board,17.37206,78.50864,648,46087,True
+Hyderabad,407,12235583,"Zoo Park, Hyderabad - TSPCB",CPCB,Telangana State Pollution Control Board,17.349694,78.451437,648,46026,True
+Hyderabad,344104,12237125,"Kompally Municipal Office, Hyderabad - TSPCB",CPCB,Telangana State Pollution Control Board,17.544898999999997,78.486949,648,45596,True
+Ahmedabad,228300,12236576,"SAC ISRO Satellite, Ahmedabad - IITM",CPCB,Indian Institute of Tropical Meteorology,23.023389,72.515201,648,49725,True
+Ahmedabad,227534,12236531,"Gyaspur, Ahmedabad - IITM",CPCB,Indian Institute of Tropical Meteorology,22.977134,72.553024,648,49034,True
+Ahmedabad,228297,12236585,"SVPI Airport Hansol, Ahmedabad - IITM",CPCB,Indian Institute of Tropical Meteorology,23.076793,72.627874,648,48211,True
+Ahmedabad,6942,12235740,"Phase-4 GIDC, Vatva - GPCB",CPCB,Gujarat Pollution Control Board,22.969611,72.6435,648,48112,True
+Ahmedabad,5631,12235671,"Maninagar, Ahmedabad - GPCB",CPCB,Gujarat Pollution Control Board,23.002657,72.591912,648,48020,True
+Ahmedabad,227533,12236540,"Rakhial, Ahmedabad - IITM",CPCB,Indian Institute of Tropical Meteorology,23.016834,72.625775,648,47676,True
+Lucknow,7140,12235985,"Gomti Nagar, Lucknow - UPPCB",CPCB,Uttar Pradesh Pollution Control Board,26.86812,81.005119,648,50696,True
+Lucknow,2456,12235574,"Talkatora District Industries Center, Lucknow - CPCB",CPCB,Central Pollution Control Board,26.83399722,80.8917361,648,49284,True
+Lucknow,229404,12236630,"Kukrail Picnic Spot-1, Lucknow - UPPCB",CPCB,Uttar Pradesh Pollution Control Board,26.90723,80.98579000000001,648,48974,True
+Lucknow,3409318,12235478,"Central School, Lucknow - CPCB",CPCB,Central Pollution Control Board,26.8821003,80.9302753,648,48634,True
+Lucknow,227386,12236621,"B R Ambedkar University, Lucknow - UPPCB",CPCB,Uttar Pradesh Pollution Control Board,26.766433000000003,80.927299,648,48536,True
+Lucknow,5659,12235522,"Lalbagh, Lucknow - CPCB",CPCB,Central Pollution Control Board,26.8458805,80.9365541,648,48327,True

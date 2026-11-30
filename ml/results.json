@@ -1,0 +1,449 @@
+{
+  "overall": {
+    "Persistence": {
+      "MAE": 10.291,
+      "RMSE": 19.759,
+      "R\u00b2": 0.555,
+      "AQI category accuracy": 0.734
+    },
+    "Open-Meteo": {
+      "MAE": 16.244,
+      "RMSE": 28.06,
+      "R\u00b2": 0.102,
+      "AQI category accuracy": 0.639
+    },
+    "Ridge": {
+      "MAE": 8.685,
+      "RMSE": 15.41,
+      "R\u00b2": 0.729,
+      "AQI category accuracy": 0.763
+    },
+    "Random Forest": {
+      "MAE": 7.873,
+      "RMSE": 14.517,
+      "R\u00b2": 0.76,
+      "AQI category accuracy": 0.784
+    },
+    "LightGBM": {
+      "MAE": 7.391,
+      "RMSE": 13.799,
+      "R\u00b2": 0.783,
+      "AQI category accuracy": 0.795
+    }
+  },
+  "by_city": {
+    "Ahmedabad": {
+      "Persistence": 12.047,
+      "Open-Meteo": 16.421,
+      "Ridge": 8.929,
+      "Random Forest": 8.13,
+      "LightGBM": 7.906,
+      "Reduction vs Open-Meteo": 0.519
+    },
+    "Bengaluru": {
+      "Persistence": 7.891,
+      "Open-Meteo": 10.495,
+      "Ridge": 6.324,
+      "Random Forest": 5.606,
+      "LightGBM": 5.433,
+      "Reduction vs Open-Meteo": 0.482
+    },
+    "Chennai": {
+      "Persistence": 9.014,
+      "Open-Meteo": 10.065,
+      "Ridge": 7.813,
+      "Random Forest": 7.076,
+      "LightGBM": 6.542,
+      "Reduction vs Open-Meteo": 0.35
+    },
+    "Delhi": {
+      "Persistence": 21.76,
+      "Open-Meteo": 38.67,
+      "Ridge": 18.399,
+      "Random Forest": 17.621,
+      "LightGBM": 15.963,
+      "Reduction vs Open-Meteo": 0.587
+    },
+    "Hyderabad": {
+      "Persistence": 4.971,
+      "Open-Meteo": 9.371,
+      "Ridge": 5.143,
+      "Random Forest": 4.386,
+      "LightGBM": 4.507,
+      "Reduction vs Open-Meteo": 0.519
+    },
+    "Kolkata": {
+      "Persistence": 7.534,
+      "Open-Meteo": 16.692,
+      "Ridge": 6.909,
+      "Random Forest": 6.02,
+      "LightGBM": 5.588,
+      "Reduction vs Open-Meteo": 0.665
+    },
+    "Lucknow": {
+      "Persistence": 12.194,
+      "Open-Meteo": 19.19,
+      "Ridge": 9.761,
+      "Random Forest": 8.962,
+      "LightGBM": 8.252,
+      "Reduction vs Open-Meteo": 0.57
+    },
+    "Mumbai": {
+      "Persistence": 6.872,
+      "Open-Meteo": 8.977,
+      "Ridge": 6.167,
+      "Random Forest": 5.15,
+      "LightGBM": 4.913,
+      "Reduction vs Open-Meteo": 0.453
+    }
+  },
+  "by_horizon": {
+    "1.0": {
+      "Persistence": 3.59,
+      "Open-Meteo": 16.43,
+      "Ridge": 6.5,
+      "Random Forest": 5.66,
+      "LightGBM": 5.09
+    },
+    "6.0": {
+      "Persistence": 10.04,
+      "Open-Meteo": 16.23,
+      "Ridge": 8.3,
+      "Random Forest": 7.6,
+      "LightGBM": 7.13
+    },
+    "12.0": {
+      "Persistence": 11.92,
+      "Open-Meteo": 16.23,
+      "Ridge": 9.1,
+      "Random Forest": 8.19,
+      "LightGBM": 7.68
+    },
+    "24.0": {
+      "Persistence": 9.69,
+      "Open-Meteo": 16.19,
+      "Ridge": 9.06,
+      "Random Forest": 8.44,
+      "LightGBM": 7.99
+    }
+  },
+  "by_horizon_all": {
+    "1.0": {
+      "Persistence": 3.59,
+      "Open-Meteo": 16.43,
+      "Ridge": 6.5,
+      "Random Forest": 5.66,
+      "LightGBM": 5.09
+    },
+    "2.0": {
+      "Persistence": 5.53,
+      "Open-Meteo": 16.21,
+      "Ridge": 6.9,
+      "Random Forest": 6.16,
+      "LightGBM": 5.65
+    },
+    "3.0": {
+      "Persistence": 7.11,
+      "Open-Meteo": 16.26,
+      "Ridge": 7.38,
+      "Random Forest": 6.67,
+      "LightGBM": 6.2
+    },
+    "4.0": {
+      "Persistence": 8.3,
+      "Open-Meteo": 16.39,
+      "Ridge": 7.81,
+      "Random Forest": 7.08,
+      "LightGBM": 6.63
+    },
+    "5.0": {
+      "Persistence": 9.23,
+      "Open-Meteo": 16.17,
+      "Ridge": 8.0,
+      "Random Forest": 7.32,
+      "LightGBM": 6.87
+    },
+    "6.0": {
+      "Persistence": 10.04,
+      "Open-Meteo": 16.23,
+      "Ridge": 8.3,
+      "Random Forest": 7.6,
+      "LightGBM": 7.13
+    },
+    "7.0": {
+      "Persistence": 10.72,
+      "Open-Meteo": 16.36,
+      "Ridge": 8.61,
+      "Random Forest": 7.82,
+      "LightGBM": 7.37
+    },
+    "8.0": {
+      "Persistence": 11.15,
+      "Open-Meteo": 16.16,
+      "Ridge": 8.68,
+      "Random Forest": 7.88,
+      "LightGBM": 7.38
+    },
+    "9.0": {
+      "Persistence": 11.47,
+      "Open-Meteo": 16.21,
+      "Ridge": 8.84,
+      "Random Forest": 8.01,
+      "LightGBM": 7.49
+    },
+    "10.0": {
+      "Persistence": 11.66,
+      "Open-Meteo": 16.34,
+      "Ridge": 9.03,
+      "Random Forest": 8.13,
+      "LightGBM": 7.63
+    },
+    "11.0": {
+      "Persistence": 11.79,
+      "Open-Meteo": 16.16,
+      "Ridge": 9.0,
+      "Random Forest": 8.12,
+      "LightGBM": 7.62
+    },
+    "12.0": {
+      "Persistence": 11.92,
+      "Open-Meteo": 16.23,
+      "Ridge": 9.1,
+      "Random Forest": 8.19,
+      "LightGBM": 7.68
+    },
+    "13.0": {
+      "Persistence": 12.08,
+      "Open-Meteo": 16.36,
+      "Ridge": 9.23,
+      "Random Forest": 8.32,
+      "LightGBM": 7.79
+    },
+    "14.0": {
+      "Persistence": 12.14,
+      "Open-Meteo": 16.16,
+      "Ridge": 9.22,
+      "Random Forest": 8.28,
+      "LightGBM": 7.77
+    },
+    "15.0": {
+      "Persistence": 12.15,
+      "Open-Meteo": 16.22,
+      "Ridge": 9.25,
+      "Random Forest": 8.33,
+      "LightGBM": 7.84
+    },
+    "16.0": {
+      "Persistence": 12.08,
+      "Open-Meteo": 16.34,
+      "Ridge": 9.31,
+      "Random Forest": 8.4,
+      "LightGBM": 7.9
+    },
+    "17.0": {
+      "Persistence": 11.94,
+      "Open-Meteo": 16.14,
+      "Ridge": 9.23,
+      "Random Forest": 8.33,
+      "LightGBM": 7.84
+    },
+    "18.0": {
+      "Persistence": 11.75,
+      "Open-Meteo": 16.22,
+      "Ridge": 9.28,
+      "Random Forest": 8.39,
+      "LightGBM": 7.9
+    },
+    "19.0": {
+      "Persistence": 11.4,
+      "Open-Meteo": 16.33,
+      "Ridge": 9.27,
+      "Random Forest": 8.44,
+      "LightGBM": 7.96
+    },
+    "20.0": {
+      "Persistence": 11.03,
+      "Open-Meteo": 16.12,
+      "Ridge": 9.18,
+      "Random Forest": 8.36,
+      "LightGBM": 7.91
+    },
+    "21.0": {
+      "Persistence": 10.61,
+      "Open-Meteo": 16.19,
+      "Ridge": 9.18,
+      "Random Forest": 8.38,
+      "LightGBM": 7.96
+    },
+    "22.0": {
+      "Persistence": 10.12,
+      "Open-Meteo": 16.32,
+      "Ridge": 9.16,
+      "Random Forest": 8.42,
+      "LightGBM": 8.0
+    },
+    "23.0": {
+      "Persistence": 9.84,
+      "Open-Meteo": 16.12,
+      "Ridge": 9.05,
+      "Random Forest": 8.38,
+      "LightGBM": 7.95
+    },
+    "24.0": {
+      "Persistence": 9.69,
+      "Open-Meteo": 16.19,
+      "Ridge": 9.06,
+      "Random Forest": 8.44,
+      "LightGBM": 7.99
+    }
+  },
+  "category_by_horizon": {
+    "1.0": {
+      "Persistence": 0.896,
+      "Open-Meteo": 0.638,
+      "Ridge": 0.821,
+      "Random Forest": 0.851,
+      "LightGBM": 0.86
+    },
+    "6.0": {
+      "Persistence": 0.743,
+      "Open-Meteo": 0.636,
+      "Ridge": 0.773,
+      "Random Forest": 0.793,
+      "LightGBM": 0.802
+    },
+    "12.0": {
+      "Persistence": 0.7,
+      "Open-Meteo": 0.636,
+      "Ridge": 0.75,
+      "Random Forest": 0.775,
+      "LightGBM": 0.785
+    },
+    "24.0": {
+      "Persistence": 0.736,
+      "Open-Meteo": 0.637,
+      "Ridge": 0.752,
+      "Random Forest": 0.762,
+      "LightGBM": 0.774
+    }
+  },
+  "splits": {
+    "train": {
+      "rows": 440386,
+      "start": "2025-02-20 03:00:00",
+      "end": "2025-12-30 21:00:00"
+    },
+    "val": {
+      "rows": 186519,
+      "start": "2025-12-31 00:00:00",
+      "end": "2026-05-30 21:00:00"
+    },
+    "test": {
+      "rows": 249942,
+      "start": "2026-05-31 00:00:00",
+      "end": "2026-11-30 03:00:00"
+    }
+  },
+  "cleaning": {
+    "raw station readings": 652306,
+    "after removing impossible values": 647314,
+    "after removing spikes": 646401,
+    "after removing stuck sensors": 638266
+  },
+  "kept": [
+    "Ahmedabad",
+    "Bengaluru",
+    "Chennai",
+    "Delhi",
+    "Hyderabad",
+    "Kolkata",
+    "Lucknow",
+    "Mumbai"
+  ],
+  "dropped": [],
+  "coverage": {
+    "Ahmedabad": {
+      "overall": 0.931,
+      "last_6_months": 0.926,
+      "kept": true
+    },
+    "Bengaluru": {
+      "overall": 0.93,
+      "last_6_months": 0.926,
+      "kept": true
+    },
+    "Chennai": {
+      "overall": 0.931,
+      "last_6_months": 0.927,
+      "kept": true
+    },
+    "Delhi": {
+      "overall": 0.932,
+      "last_6_months": 0.927,
+      "kept": true
+    },
+    "Hyderabad": {
+      "overall": 0.931,
+      "last_6_months": 0.926,
+      "kept": true
+    },
+    "Kolkata": {
+      "overall": 0.931,
+      "last_6_months": 0.927,
+      "kept": true
+    },
+    "Lucknow": {
+      "overall": 0.931,
+      "last_6_months": 0.926,
+      "kept": true
+    },
+    "Mumbai": {
+      "overall": 0.931,
+      "last_6_months": 0.927,
+      "kept": true
+    }
+  },
+  "lightgbm": {
+    "trees": 250,
+    "num_leaves": 31,
+    "min_child_samples": 50
+  },
+  "weather_checks": {
+    "Deployed model, archive weather (main result)": {
+      "MAE": 7.3914,
+      "Open-Meteo MAE": 16.2437,
+      "Better than Open-Meteo (1-24 h)": 0.545,
+      "Better than Open-Meteo (6-24 h, what the app shows)": 0.5231
+    },
+    "Deployed model, day-ahead weather": {
+      "MAE": 7.4245,
+      "Open-Meteo MAE": 16.2437,
+      "Better than Open-Meteo (1-24 h)": 0.5429,
+      "Better than Open-Meteo (6-24 h, what the app shows)": 0.521
+    },
+    "Retrained on day-ahead weather": {
+      "MAE": 7.4409,
+      "Open-Meteo MAE": 16.2437,
+      "Better than Open-Meteo (1-24 h)": 0.5419,
+      "Better than Open-Meteo (6-24 h, what the app shows)": 0.5201
+    },
+    "No target-hour weather": {
+      "MAE": 7.5409,
+      "Open-Meteo MAE": 16.2437,
+      "Better than Open-Meteo (1-24 h)": 0.5358,
+      "Better than Open-Meteo (6-24 h, what the app shows)": 0.5115
+    }
+  },
+  "live_gain": 0.5209825421206193,
+  "ridge_alpha": 100,
+  "top_features": {
+    "obs_mean24": 0.49,
+    "obs_now": 0.112,
+    "om_target": 0.105,
+    "obs_mean6": 0.051,
+    "relative_humidity_2m": 0.029,
+    "hour": 0.021,
+    "boundary_layer_height": 0.019,
+    "bias_now": 0.017
+  }
+}

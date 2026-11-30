@@ -19,7 +19,7 @@ import type { FamilyProfile } from "@/lib/family";
 import { loadHousehold } from "@/lib/family-store";
 import { nextGoTime } from "@/lib/home";
 import { HEARTS, heartsToday } from "@/lib/hearts";
-import { AIR_TEXT as TEXT, HEARTS_TEXT, LABELS, TIPS_TEXT } from "@/lib/labels";
+import { AIR_TEXT as TEXT, FORECAST_SOURCE_TEXT, HEARTS_TEXT, LABELS, TIPS_TEXT } from "@/lib/labels";
 import { exerciseBlocks } from "@/lib/lives";
 import { getAccount, storeFor } from "@/lib/storage";
 import { nowIST } from "@/lib/time";
@@ -271,6 +271,11 @@ export function AirScreen() {
                 <p><small>{TEXT.worstLabel}</small><strong className="fc-worst">{worst?.label ?? "–"}</strong></p>
               </div>
               {go?.tomorrow && <p className="fc-note">{TEXT.goIsTomorrow}</p>}
+              <p className={air.forecastSource === "edith" ? "fc-source edith" : "fc-source"}>
+                {air.forecastSource === "edith" && air.forecastImprovement
+                  ? FORECAST_SOURCE_TEXT.edith(air.forecastImprovement)
+                  : FORECAST_SOURCE_TEXT.standard}
+              </p>
               <div className="fc-bars" aria-hidden="true">
                 {bars.map((bar) => (
                   <span key={bar.time} className={bar.go ? "fc-bar go" : bar.worst ? "fc-bar worst" : "fc-bar"}>

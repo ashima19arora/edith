@@ -11021,3 +11021,23 @@ input[type="range"]::-moz-range-thumb {
     grid-column: 1 / -1;
   }
 }
+
+/* Smog Forecast: whose numbers these are */
+.fc-source {
+  margin-top: 8px;
+  color: rgb(255 255 255 / 0.65);
+  font-size: 12px;
+}
+
+.fc-source.edith {
+  color: var(--yellow);
+  font-weight: 700;
+}
+
+[data-mode="plain"] .fc-source {
+  color: var(--plain-muted);
+}
+
+[data-mode="plain"] .fc-source.edith {
+  color: var(--plain-blue);
+}

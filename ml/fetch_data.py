@@ -6,7 +6,8 @@ air-quality history) to yesterday:
 1. Ground truth: PM2.5 from reference-grade monitoring stations (CPCB and state boards) via
    OpenAQ v3. Needs a free key in the OPENAQ_API_KEY environment variable.
 2. Baseline: Open-Meteo's air-quality PM2.5 for each city centre (CAMS global model).
-3. Weather: Open-Meteo's historical weather (ERA5) for each city centre.
+3. Weather: Open-Meteo's historical weather for each city centre (ECMWF IFS for this period), plus the same
+   variables as forecast a day earlier, to test the model on the kind of weather input the app really has.
 
 Run:  ml/.venv/Scripts/python ml/fetch_data.py            (all sources)
       ml/.venv/Scripts/python ml/fetch_data.py --only meteo  (no key needed)
@@ -15,7 +16,9 @@ Output (tidy, one row per city per hour, times in IST):
   ml/data/openaq_stations.csv     which stations were used, per city
   ml/data/openaq_pm25.parquet     station-level hourly PM2.5
   ml/data/open_meteo_aq.parquet   Open-Meteo PM2.5 per city
-  ml/data/weather.parquet         weather per city
+  ml/data/weather.parquet         weather per city (Open-Meteo's archive; for 2022 onwards its default is
+                                  ECMWF IFS, stitched from the first hours of each forecast run, not ERA5)
+  ml/data/weather_day_ahead.parquet  the same weather as forecast a day earlier, for the harsher test
   ml/data/sample/                 a small CSV slice of each, committed so the repo shows the shape
 """
 
@@ -170,6 +173,38 @@ def fetch_weather() -> pd.DataFrame:
             hourly = data["hourly"]
             frames.append(pd.DataFrame({"city": city, "time": hourly["time"], **{v: hourly.get(v) for v in WEATHER_VARS}}))
         log(f"  Weather: {city} done")
+    frame = pd.concat(frames, ignore_index=True)
+    frame["time"] = pd.to_datetime(frame["time"])
+    return frame
+
+
+DAY_AHEAD_VARS = [v for v in WEATHER_VARS if v != "boundary_layer_height"]  # Not archived day-ahead
+
+
+def fetch_day_ahead_weather() -> pd.DataFrame:
+    """Weather as forecast one full day earlier (Open-Meteo's Previous Runs API, `*_previous_day1`). The default
+    archives are stitched from the first hours of each forecast run, so they are kinder than the forecasts the
+    app sees (up to ~30 hours ahead). Day-ahead forecasts are a harsher test: if the model holds up on them, its
+    live accuracy is at least that good. Boundary-layer height is not archived day-ahead, so it is left out."""
+    frames = []
+    for city, (lat, lng) in CITIES.items():
+        for chunk_start, chunk_end in year_chunks(OPENAQ_START, END):
+            data = cached_get_json(
+                "https://previous-runs-api.open-meteo.com/v1/forecast",
+                {
+                    "latitude": lat,
+                    "longitude": lng,
+                    "hourly": ",".join(f"{v}_previous_day1" for v in DAY_AHEAD_VARS),
+                    "start_date": chunk_start.isoformat(),
+                    "end_date": chunk_end.isoformat(),
+                    "timezone": IST,
+                },
+                RAW / "weather_day_ahead" / f"{city}_{chunk_start}_{chunk_end}.json",
+                final=chunk_end < END - timedelta(days=7),
+            )
+            hourly = data["hourly"]
+            frames.append(pd.DataFrame({"city": city, "time": hourly["time"], **{v: hourly.get(f"{v}_previous_day1") for v in DAY_AHEAD_VARS}}))
+        log(f"  Day-ahead weather: {city} done")
     frame = pd.concat(frames, ignore_index=True)
     frame["time"] = pd.to_datetime(frame["time"])
     return frame
@@ -351,9 +386,10 @@ def fetch_openaq() -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 def write_sample(name: str, frame: pd.DataFrame) -> None:
-    """A small slice (Delhi and Mumbai, 1-7 Nov 2024) committed with the repo so the data's shape is visible."""
+    """A small slice (Delhi and Mumbai, 1-7 Nov 2025: stubble season, inside every source's range) committed
+    with the repo so the data's shape is visible."""
     SAMPLE.mkdir(parents=True, exist_ok=True)
-    window = (frame["time"] >= "2024-11-01") & (frame["time"] < "2024-11-08") & frame["city"].isin(["Delhi", "Mumbai"])
+    window = (frame["time"] >= "2025-11-01") & (frame["time"] < "2025-11-08") & frame["city"].isin(["Delhi", "Mumbai"])
     frame[window].to_csv(SAMPLE / f"{name}_sample.csv", index=False)
 
 
@@ -373,6 +409,10 @@ def main() -> None:
         weather = fetch_weather()
         weather.to_parquet(DATA / "weather.parquet", index=False)
         write_sample("weather", weather)
+        log("Open-Meteo day-ahead forecast weather (the harsher test)...")
+        day_ahead = fetch_day_ahead_weather()
+        day_ahead.to_parquet(DATA / "weather_day_ahead.parquet", index=False)
+        write_sample("weather_day_ahead", day_ahead)
 
     if args.only in (None, "openaq"):
         log("OpenAQ stations...")

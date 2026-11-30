@@ -1,6 +1,12 @@
 import { connection, NextResponse, type NextRequest } from "next/server";
 import { headlineAqi, parseOpenMeteo, pm25Mean } from "@/lib/aqi";
 import { DELHI } from "@/lib/factors";
+import { applyPredictions, nearestModelCity, type ModelMeta } from "@/lib/forecast-edith";
+import { liveModelForecast } from "@/lib/forecast-live";
+import meta from "@/lib/forecast-meta.json";
+import { score } from "@/lib/forecast-model.js";
+
+const FORECAST_META = meta as ModelMeta;
 import { nowIST } from "@/lib/time";
 
 function coordinate(value: string | null, limit: number, fallback: number): number {
@@ -40,16 +46,25 @@ export async function GET(request: NextRequest) {
     if (!response.ok) throw new Error(`Air API returned ${response.status}`);
 
     const hours = parseOpenMeteo(await response.json());
-    const nowIndex = hours.findIndex((h) => h.time === nowIST().time);
+    const now = nowIST().time;
+    const nowIndex = hours.findIndex((h) => h.time === now);
     const result = headlineAqi(hours, nowIndex);
     if (!result) throw new Error("Not enough air data");
+
+    // EDITH's own model replaces the next 24 hours' PM2.5 near a city it was trained on, when stations
+    // have fresh readings. The headline above uses past hours only, so it is never changed by this.
+    const city = nearestModelCity(lat, lng, FORECAST_META);
+    const predictions = city ? await liveModelForecast(city, FORECAST_META, score, now, process.env.OPENAQ_API_KEY) : null;
+    const future = predictions?.filter((p) => p.time > now) ?? [];
 
     return NextResponse.json({
       aqi: result.aqi,
       category: result.category,
       mainPollutant: result.mainPollutant,
       pm25Mean: pm25Mean(hours, nowIndex),
-      hours,
+      hours: future.length ? applyPredictions(hours, future) : hours,
+      forecastSource: future.length ? "edith" : "standard",
+      ...(future.length && { forecastImprovement: FORECAST_META.metrics.improvement_live }),
       ...(nearby && { place: nearby.place }),
     });
   } catch {

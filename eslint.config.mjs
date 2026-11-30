@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The Python forecasting workspace: its virtual environment ships thousands of third-party JS files.
+    "ml/**",
   ]),
 ]);
 

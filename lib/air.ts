@@ -7,6 +7,8 @@ export interface AirData {
   category: AqiCategory;
   mainPollutant: string;
   pm25Mean: number | null;
+  forecastSource?: "edith" | "standard"; // Whose numbers the next 24 hours are
+  forecastImprovement?: number; // EDITH model's tested error reduction vs Open-Meteo, 0-1
   hours: HourlyAir[];
 }
 
