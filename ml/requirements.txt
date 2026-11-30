@@ -1,0 +1,12 @@
+# EDITH forecast model. Install with: python -m venv ml/.venv && ml/.venv/Scripts/pip install -r ml/requirements.txt
+pandas
+numpy
+matplotlib
+seaborn
+scikit-learn
+lightgbm
+m2cgen
+requests
+pyarrow
+jupyter
+nbconvert

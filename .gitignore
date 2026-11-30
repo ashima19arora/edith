@@ -43,3 +43,13 @@ design/*.pdf
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# ML: the virtual environment and cached API downloads. ml/data/sample/ and the tidy
+# parquet files are committed when small; fetch_data.py rebuilds everything.
+/ml/.venv/
+/ml/data/raw/
+/ml/.ipynb_checkpoints/
+
+# Python bytecode
+__pycache__/
+*.pyc
