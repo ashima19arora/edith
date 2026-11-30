@@ -4,7 +4,15 @@
 
 import type { TargetWeather } from "./forecast-features";
 import { addHours } from "./forecast-features";
-import { cityAverage, predictNext24, type ModelCity, type ModelMeta, type Prediction } from "./forecast-edith";
+import {
+  cityAverage,
+  freshIssueTime,
+  MAX_READING_AGE_HOURS,
+  predictNext24,
+  type ModelCity,
+  type ModelMeta,
+  type Prediction,
+} from "./forecast-edith";
 
 const OPENAQ = "https://api.openaq.org/v3";
 const STATION_CACHE_S = 30 * 60;
@@ -22,8 +30,9 @@ async function getJson(url: string, revalidate: number, headers?: Record<string,
   return response.json();
 }
 
-// The last ~30 hours from each of the city's stations, averaged per hour.
+// The last ~30 hours from each of the city's stations, averaged per hour, plus why any station failed.
 async function stationReadings(city: ModelCity, key: string, now: string) {
+  const failures: string[] = [];
   const fromUtc = new Date(Date.parse(`${addHours(now, -31)}:00Z`) - IST_OFFSET_MS).toISOString().slice(0, 19) + "Z";
   const perSensor = await Promise.all(
     city.sensors.map((id) =>
@@ -31,10 +40,13 @@ async function stationReadings(city: ModelCity, key: string, now: string) {
         .then((data: { results?: { value: number; period?: { datetimeFrom?: { utc?: string } } }[] }) =>
           (data.results ?? []).flatMap((r) => (r.period?.datetimeFrom?.utc ? [{ time: istHour(r.period.datetimeFrom.utc), pm25: r.value }] : [])),
         )
-        .catch(() => []), // One station down doesn't stop the others
+        .catch((error: unknown) => {
+          failures.push(error instanceof Error ? error.message : String(error));
+          return []; // One station down doesn't stop the others
+        }),
     ),
   );
-  return cityAverage(perSensor.flat());
+  return { series: cityAverage(perSensor.flat()), failures };
 }
 
 async function cityOpenMeteo(city: ModelCity) {
@@ -63,19 +75,28 @@ async function cityWeather(city: ModelCity): Promise<Record<string, TargetWeathe
   return out;
 }
 
-// EDITH's forecast for the next 24 hours in this city, or null to fall back.
+export type LiveForecast = { predictions: Prediction[] } | { reason: string };
+
+// EDITH's forecast for the next 24 hours in this city, or the reason it fell back to Open-Meteo. The reason
+// goes out with the response, so a fallback can be explained without access to the server logs.
 export async function liveModelForecast(
   city: ModelCity,
   meta: ModelMeta,
   score: (features: number[]) => number,
   now: string,
   key: string | undefined,
-): Promise<Prediction[] | null> {
-  if (!key || !meta.use_model) return null;
+): Promise<LiveForecast> {
+  if (!key) return { reason: "no OpenAQ key" };
+  if (!meta.use_model) return { reason: "model did not beat Open-Meteo" };
   try {
-    const [observed, openMeteo, weather] = await Promise.all([stationReadings(city, key, now), cityOpenMeteo(city), cityWeather(city)]);
-    return predictNext24({ city, observed, openMeteo, weather, now }, meta, score);
-  } catch {
-    return null;
+    const [stations, openMeteo, weather] = await Promise.all([stationReadings(city, key, now), cityOpenMeteo(city), cityWeather(city)]);
+    const predictions = predictNext24({ city, observed: stations.series, openMeteo, weather, now }, meta, score);
+    if (predictions) return { predictions };
+    const hours = Object.keys(stations.series).length;
+    if (hours === 0) return { reason: `no station readings${stations.failures.length ? ` (${stations.failures[0]})` : ""}` };
+    if (!freshIssueTime(stations.series, now)) return { reason: `latest station reading older than ${MAX_READING_AGE_HOURS} hours` };
+    return { reason: `incomplete inputs (${hours} station hours, ${stations.failures.length} station requests failed)` };
+  } catch (error) {
+    return { reason: error instanceof Error ? error.message : "upstream error" };
   }
 }

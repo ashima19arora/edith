@@ -54,8 +54,9 @@ export async function GET(request: NextRequest) {
     // EDITH's own model replaces the next 24 hours' PM2.5 near a city it was trained on, when stations
     // have fresh readings. The headline above uses past hours only, so it is never changed by this.
     const city = nearestModelCity(lat, lng, FORECAST_META);
-    const predictions = city ? await liveModelForecast(city, FORECAST_META, score, now, process.env.OPENAQ_API_KEY) : null;
-    const future = predictions?.filter((p) => p.time > now) ?? [];
+    const live = city ? await liveModelForecast(city, FORECAST_META, score, now, process.env.OPENAQ_API_KEY) : null;
+    const future = live && "predictions" in live ? live.predictions.filter((p) => p.time > now) : [];
+    const forecastReason = !city ? "no trained city within 50 km" : live && "reason" in live ? live.reason : undefined;
 
     return NextResponse.json({
       aqi: result.aqi,
@@ -65,6 +66,7 @@ export async function GET(request: NextRequest) {
       hours: future.length ? applyPredictions(hours, future) : hours,
       forecastSource: future.length ? "edith" : "standard",
       ...(future.length && { forecastImprovement: FORECAST_META.metrics.improvement_live }),
+      ...(!future.length && forecastReason && { forecastReason }), // Why the standard forecast was used
       ...(nearby && { place: nearby.place }),
     });
   } catch {
