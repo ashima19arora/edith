@@ -22,6 +22,20 @@ FESTIVAL_DAYS = 3  # Days either side of Diwali when firecrackers lift PM2.5
 WEATHER = ["temperature_2m", "relative_humidity_2m", "wind_speed_10m", "precipitation", "boundary_layer_height"]
 
 
+MAX_GAP_HOURS = 3
+
+
+def fill_short_gaps(series: pd.Series, max_gap: int = MAX_GAP_HOURS) -> pd.Series:
+    """Straight-line fill of gaps of up to `max_gap` missing hours between two readings. Longer gaps stay
+    missing entirely (pandas' `limit=` would part-fill them, which the app's TypeScript does not do)."""
+    missing = series.isna()
+    run_id = (missing != missing.shift()).cumsum()
+    run_length = missing.groupby(run_id).transform("size")
+    inside = series.ffill().notna() & series.bfill().notna()
+    fillable = missing & (run_length <= max_gap) & inside
+    return series.where(~fillable, series.interpolate(limit_area="inside"))
+
+
 def feature_names(cities: list[str]) -> list[str]:
     """Column order the model is trained on, and the order the app must build."""
     return (

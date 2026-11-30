@@ -38,6 +38,10 @@ RAW = DATA / "raw"  # Cached API responses; git-ignored
 SAMPLE = DATA / "sample"
 
 START = date(2022, 8, 10)  # Open-Meteo air-quality history begins here (1 Aug 2022 is empty)
+# OpenAQ holds no Indian CPCB data between 1 Nov 2022 and 18 Feb 2025: the old station feeds stop in
+# Oct 2022 and OpenAQ's new CPCB feed (new sensor ids) starts on 18 Feb 2025. Checked station by station,
+# 30 Nov 2026. Ground truth therefore starts here, and the notebook models this window only.
+OPENAQ_START = date(2025, 2, 18)
 END = date.today() - timedelta(days=1)
 IST = "Asia/Kolkata"
 
@@ -202,8 +206,30 @@ def parse_utc(value: str | None) -> datetime | None:
     return datetime.fromisoformat(value.replace("Z", "+00:00")) if value else None
 
 
+def sensor_meta(sensor_id: int) -> dict:
+    """A sensor's own first and last reading and how many it has, cached."""
+    cache = RAW / "openaq" / "sensors" / f"{sensor_id}.json"
+    if cache.exists():
+        return json.loads(cache.read_text())
+    result = openaq_get(f"/sensors/{sensor_id}", {})["results"][0]
+    meta = {
+        "first": (result.get("datetimeFirst") or {}).get("utc"),
+        "last": (result.get("datetimeLast") or {}).get("utc"),
+        "count": (result.get("coverage") or {}).get("observedCount") or 0,
+    }
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    cache.write_text(json.dumps(meta))
+    return meta
+
+
+MAX_CANDIDATES = 14  # Active stations whose sensors are checked per city, to bound the requests
+
+
 def pick_stations(city: str, lat: float, lng: float) -> list[dict]:
-    """Reference-grade, fixed monitors near the city centre that report PM2.5, best coverage first."""
+    """Reference-grade, fixed monitors near the city centre that report PM2.5, best coverage first.
+
+    A location can carry several PM2.5 sensors over its life (OpenAQ re-registered CPCB's feed in
+    2025), so each candidate's sensors are checked and the one covering the study window is used."""
     cache = RAW / "openaq" / f"locations_{city}.json"
     if cache.exists():
         locations = json.loads(cache.read_text())
@@ -215,45 +241,59 @@ def pick_stations(city: str, lat: float, lng: float) -> list[dict]:
         cache.parent.mkdir(parents=True, exist_ok=True)
         cache.write_text(json.dumps(locations))
 
-    study_start = datetime.combine(START, datetime.min.time(), tzinfo=timezone.utc)
+    study_start = datetime.combine(OPENAQ_START, datetime.min.time(), tzinfo=timezone.utc)
     study_end = datetime.combine(END, datetime.min.time(), tzinfo=timezone.utc)
-    candidates = []
+    active = []
     for loc in locations:
         if loc.get("isMobile") or not loc.get("isMonitor"):
             continue  # Low-cost and mobile sensors are not ground truth
-        sensor = next((s for s in loc.get("sensors", []) if s.get("parameter", {}).get("id") == PM25_PARAMETER_ID), None)
-        first = parse_utc((loc.get("datetimeFirst") or {}).get("utc"))
         last = parse_utc((loc.get("datetimeLast") or {}).get("utc"))
-        if not sensor or not first or not last:
-            continue
-        overlap_days = (min(last, study_end) - max(first, study_start)).days
-        if overlap_days < 365:
-            continue  # Too little history inside the study period to be worth the download
+        if not last or last < study_end - timedelta(days=30):
+            continue  # Not reporting any more
         provider = (loc.get("provider") or {}).get("name", "")
         owner = (loc.get("owner") or {}).get("name", "")
+        cpcb = any(k in f"{provider} {owner}".lower() for k in ("cpcb", "central pollution", "caaqm"))
+        active.append((loc, provider, owner, cpcb))
+    # CPCB first, then the nearest: city-centre stations represent the city better than its edges.
+    active.sort(key=lambda a: (not a[3], a[0].get("distance") or 0))
+
+    candidates = []
+    for loc, provider, owner, cpcb in active[:MAX_CANDIDATES]:
+        sensors = [s for s in loc.get("sensors", []) if s.get("parameter", {}).get("id") == PM25_PARAMETER_ID]
+        best = None
+        for s in sensors:
+            meta = sensor_meta(s["id"])
+            first, last = parse_utc(meta["first"]), parse_utc(meta["last"])
+            if not first or not last:
+                continue
+            overlap_days = (min(last, study_end) - max(first, study_start)).days
+            if overlap_days > 0 and (best is None or overlap_days > best[1]):
+                best = (s["id"], overlap_days, meta["count"])
+        if not best or best[1] < 365:
+            continue  # Under a year inside the window: too little to learn from or test on
         candidates.append(
             {
                 "city": city,
                 "location_id": loc["id"],
-                "sensor_id": sensor["id"],
+                "sensor_id": best[0],
                 "name": loc.get("name"),
                 "provider": provider,
                 "owner": owner,
                 "lat": loc["coordinates"]["latitude"],
                 "lng": loc["coordinates"]["longitude"],
-                "overlap_days": overlap_days,
-                "cpcb": any(k in f"{provider} {owner}".lower() for k in ("cpcb", "central pollution", "caaqm")),
+                "overlap_days": best[1],
+                "readings": best[2],
+                "cpcb": cpcb,
             }
         )
-    # Prefer CPCB stations; fall back to other reference monitors (e.g. state boards) only if needed.
-    candidates.sort(key=lambda c: (not c["cpcb"], -c["overlap_days"]))
+    candidates.sort(key=lambda c: (not c["cpcb"], -c["readings"]))
     return candidates[:STATIONS_PER_CITY]
 
 
 def fetch_sensor_hours(sensor_id: int) -> pd.DataFrame:
     """All hourly PM2.5 values for one sensor in the study period, one cached file per year."""
     frames = []
-    for chunk_start, chunk_end in year_chunks(START, END):
+    for chunk_start, chunk_end in year_chunks(OPENAQ_START, END):
         cache = RAW / "openaq" / "hours" / f"{sensor_id}_{chunk_start}_{chunk_end}.json"
         final = chunk_end < END - timedelta(days=7)
         if final and cache.exists():
