@@ -63,6 +63,8 @@ EDITH tracks both and shows you the first change worth making.
 
 **Your bill, decoded.** Snap your electricity bill and EDITH reads every charge, explains it in a line, and checks it against the DERC tariff. It then tells you where this month is heading: *"If you keep going like this, you'll use ~240 units, a bill of about ₹185. That's 40 over the 200 free-units limit, which costs ~₹185 more."* One bill updates the footprint for the whole household.
 
+**A forecast trained on Indian stations.** Global air-quality forecasts work on a coarse grid and miss local patterns: Delhi's winter smog, Kolkata's evenings, Diwali night. EDITH corrects Open-Meteo's PM2.5 forecast with a LightGBM model trained on 48 CPCB ground stations in eight cities (Delhi, Mumbai, Kolkata, Chennai, Bengaluru, Hyderabad, Ahmedabad, Lucknow), recent readings and weather. On the six months held back for testing, its error is **54.5% lower** than the standard forecast, and **52% lower on the hours the app actually shows**. Near those cities the Smog Forecast says so; everywhere else EDITH uses the standard forecast. Method, figures and limitations: [`ml/RESULTS.md`](ml/RESULTS.md).
+
 **Tips that know your day.** Instead of "keep windows shut", EDITH combines your commute, workout, family and pets with the hourly forecast: *"Your 9 am metro ride tomorrow hits AQI ~320. Leaving at 7 am cuts your exposure by ~53%."* Every figure comes from EDITH's own maths; Gemini only rewords the sentence, and a reworded line is dropped if any number changes.
 
 **Home stays home when you travel.** Your home drives the commute, footprint and bill. With your permission, the air screens follow where you are, and that spot stays on your device.
@@ -71,7 +73,7 @@ EDITH tracks both and shows you the first change worth making.
 
 ## How the numbers work
 
-**Footprint = what you did × its emission factor.** Air quality uses CPCB's method on [Open-Meteo](https://open-meteo.com/en/docs/air-quality-api) data.
+**Footprint = what you did × its emission factor.** Air quality uses CPCB's method on [Open-Meteo](https://open-meteo.com/en/docs/air-quality-api) data, with the next 24 hours corrected by EDITH's own model near the eight cities it was trained on.
 
 | | | |
 | --- | --- | --- |
@@ -93,8 +95,7 @@ These are estimates to help you plan, not measurements or medical advice. Some f
 
 EDITH's next steps focus on two things: replacing estimates with real measurements, and making the daily habit take even less effort.
 
-- **A forecast model of our own.** Tips read the forecast through one function, `getHourlyForecast`, so a custom model can replace Open-Meteo's numbers without changing anything else.
-- **Air readings from CPCB stations.** Show your nearest CPCB monitoring station beside EDITH's modelled number, using the hourly data published on data.gov.in. Open-Meteo stays for the forecast, since stations only report the present.
+- **Your nearest station's reading.** The forecast model already learns from CPCB stations; next is showing your nearest station's latest reading beside EDITH's number, from a faster feed than OpenAQ's (about 6 hours behind), so the first hours of the forecast can use it too.
 - **Indoor air sensor.** A home-built ESP32 with a PM2.5 sensor costs about ₹2,000–3,000 and shows real indoor air and how much your purifier helps, without depending on any purifier brand's app.
 - **Smart plugs for the AC.** Plugs with energy monitoring give real kWh for the biggest appliance, which replaces the AC-hours estimate.
 - **Voice check-in.** Say "veg all day, Metro both ways, one Swiggy order" and EDITH fills in the steps.
@@ -112,6 +113,8 @@ EDITH's next steps focus on two things: replacing estimates with real measuremen
   <img src="https://img.shields.io/badge/Open--Meteo-0E7490?style=for-the-badge" alt="Open-Meteo">
   <img src="https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white" alt="Vercel">
   <img src="https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white" alt="Vitest">
+  <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/LightGBM-2E7D32?style=for-the-badge" alt="LightGBM">
 </p>
 
 ## Get started

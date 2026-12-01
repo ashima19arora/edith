@@ -49,6 +49,7 @@ export const LANDING = {
         "Live AQI on India’s own CPCB scale",
         "Today’s damage to your lungs, as cigarettes’ worth of smoke and five Lung Health hearts",
         "A safe window for your walk, so it does your lungs good instead of harm",
+        "EDITH’s own forecast in eight cities, trained on CPCB stations: 52% more accurate",
         "Tips timed to your commute, workout and family from the hourly forecast",
         "Alerts for parents, children and pets, wherever you travel",
       ],
@@ -74,7 +75,7 @@ export const LANDING = {
       plain: "Plain mode",
     },
     grid: [
-      ["feature-air", "Air Watch", "Know when to step out", "A safe window for your walk, the worst hours marked, and tips timed to your own commute and routine. Travelling? It shows the air where you are."],
+      ["feature-air", "Air Watch", "Know when to step out", "A safe window for your walk, the worst hours marked, and tips timed to your own commute and routine. In eight cities the forecast is EDITH’s own, 52% more accurate than the standard one. Travelling? It shows the air where you are."],
       ["feature-checkin", "Daily Check-in", "A 30-second check-in", "Your usual day comes filled in. Change what was different, tap once, done."],
       ["feature-footprint", "Footprint", "Your biggest source", "Your commute, your AC or your food, named, with the first change worth making. Snap your bill to see every charge explained and checked."],
       ["feature-ranks", "Ranks", "Daily streaks", "Streaks, levels and badges, measured only against your own start."],
