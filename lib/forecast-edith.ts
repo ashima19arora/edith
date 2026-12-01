@@ -73,15 +73,8 @@ export interface ModelInputs {
   now: string; // Current IST hour
 }
 
-// The next 24 hours from EDITH's model, or null if anything it needs is missing.
-export function predictNext24(inputs: ModelInputs, meta: ModelMeta, score: (features: number[]) => number): Prediction[] | null {
-  if (!meta.use_model) return null;
-  const from = addHours(inputs.now, -30);
-  const observed = fillShortGaps(inputs.observed, from, inputs.now);
-  const t = freshIssueTime(observed, inputs.now);
-  if (!t) return null;
-
-  const spec: ModelSpec = { ...meta, cities: meta.cities.map((c) => c.name) };
+// All 24 hours issued from hour t, or null if any input is missing for any of them.
+function forecastFrom(t: string, inputs: ModelInputs, observed: Series, spec: ModelSpec, score: (features: number[]) => number) {
   const predictions: Prediction[] = [];
   for (let h = 1; h <= HORIZON_HOURS; h++) {
     const target = addHours(t, h);
@@ -92,6 +85,21 @@ export function predictNext24(inputs: ModelInputs, meta: ModelMeta, score: (feat
     predictions.push({ time: target, pm25: Math.max(0, score(features)) });
   }
   return predictions;
+}
+
+// The next 24 hours from EDITH's model, or null if no recent hour has everything it needs. Issued from the
+// latest hour with complete inputs, stepping back (within the 8-hour limit) past one whose lags fall in a gap.
+export function predictNext24(inputs: ModelInputs, meta: ModelMeta, score: (features: number[]) => number): Prediction[] | null {
+  if (!meta.use_model) return null;
+  const observed = fillShortGaps(inputs.observed, addHours(inputs.now, -36), inputs.now);
+  const spec: ModelSpec = { ...meta, cities: meta.cities.map((c) => c.name) };
+  for (let age = 0; age <= MAX_READING_AGE_HOURS; age++) {
+    const t = addHours(inputs.now, -age);
+    if (typeof observed[t] !== "number") continue;
+    const predictions = forecastFrom(t, inputs, observed, spec, score);
+    if (predictions) return predictions;
+  }
+  return null;
 }
 
 // Open-Meteo's hours with PM2.5 replaced by EDITH's forecast where there is one. Other pollutants stay,

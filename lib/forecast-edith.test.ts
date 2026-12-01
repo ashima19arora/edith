@@ -72,6 +72,14 @@ describe("when EDITH uses its own model", () => {
     expect(predictNext24({ ...inputs, observed: holed }, meta, score)).toBeNull();
   });
 
+  it("steps back to the latest hour whose inputs are complete", () => {
+    // The newest reading's 24-hours-ago value falls in a gap, but the hour before it is complete.
+    const gappy = { ...observed, ...hourly(addHours(NOW, -28), 5, () => null) }; // 28 to 24 hours ago missing
+    const predictions = predictNext24({ ...inputs, observed: gappy }, meta, score)!;
+    // Issue hours 0-4 hours ago all have their 24-hours-ago reading in the gap; 5 hours ago is the first complete one
+    expect(predictions[0].time).toBe(addHours(NOW, -4));
+  });
+
   it("falls back when the model didn't beat Open-Meteo", () => {
     expect(predictNext24(inputs, { ...meta, use_model: false }, score)).toBeNull();
   });
