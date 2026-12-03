@@ -251,7 +251,8 @@ function CheckinFlow({ account, setup, checkins, bills, mission, air, date }: Lo
   return (
     <main className="screen ci halftone">
       {mode === "hero" && (
-        <div key={step} className="ci-spider" aria-hidden="true"><div className="ci-spider-bob"><span /><SpiderIcon /></div></div>
+        // Keyed by step so its drop-in animation replays each step; prefixed so it never clashes with the body's key
+        <div key={`spider-${step}`} className="ci-spider" aria-hidden="true"><div className="ci-spider-bob"><span /><SpiderIcon /></div></div>
       )}
       <header className="ci-head">
         <button

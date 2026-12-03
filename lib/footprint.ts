@@ -70,12 +70,45 @@ export function deliveriesKg(d: Deliveries): number {
   return d.food * DELIVERY_KG.food + d.grocery * DELIVERY_KG.grocery + d.parcel * DELIVERY_KG.parcel;
 }
 
+export type Appliance = "base" | "ac" | "heater" | "geyser" | "induction";
+
+// One day's household electricity by where it goes. householdKwh is their sum, so the split and the
+// footprint always agree.
+export function householdKwhParts(energy: EnergyLog, setup: SetupAnswers): Record<Appliance, number> {
+  return {
+    base: (BASE_KWH.fixed + BASE_KWH.perPerson * setup.people) * HOME_TYPE_MULTIPLIER[setup.homeType],
+    ac: setup.acs * AC_KW * (energy.acDayHours + AC_NIGHT_HOURS[energy.acNight]),
+    heater: HEATER_KW * energy.heaterHours,
+    geyser: GEYSER_KWH[energy.geyser],
+    induction: setup.cooking === "induction" ? INDUCTION_KWH_PER_DAY : 0,
+  };
+}
+
 export function householdKwh(energy: EnergyLog, setup: SetupAnswers): number {
-  const base = (BASE_KWH.fixed + BASE_KWH.perPerson * setup.people) * HOME_TYPE_MULTIPLIER[setup.homeType];
-  const ac = setup.acs * AC_KW * (energy.acDayHours + AC_NIGHT_HOURS[energy.acNight]);
-  const heater = HEATER_KW * energy.heaterHours;
-  const induction = setup.cooking === "induction" ? INDUCTION_KWH_PER_DAY : 0;
-  return base + ac + heater + GEYSER_KWH[energy.geyser] + induction;
+  const parts = householdKwhParts(energy, setup);
+  return parts.base + parts.ac + parts.heater + parts.geyser + parts.induction;
+}
+
+export interface ElectricitySplit {
+  appliance: Appliance;
+  kwh: number; // Whole household, this month so far, estimated
+  share: number; // 0-1
+}
+
+// Where the home's electricity went this month, from the check-ins. Biggest first; empty with no check-ins.
+export function electricitySplit(checkins: Pick<Checkin, "date" | "energy">[], setup: SetupAnswers, month: string): ElectricitySplit[] {
+  const totals: Record<Appliance, number> = { base: 0, ac: 0, heater: 0, geyser: 0, induction: 0 };
+  for (const c of checkins) {
+    if (!c.date.startsWith(month)) continue;
+    const parts = householdKwhParts(c.energy, setup);
+    for (const k of Object.keys(totals) as Appliance[]) totals[k] += parts[k];
+  }
+  const sum = Object.values(totals).reduce((a, b) => a + b, 0);
+  if (sum <= 0) return [];
+  return (Object.keys(totals) as Appliance[])
+    .filter((k) => totals[k] > 0)
+    .map((appliance) => ({ appliance, kwh: totals[appliance], share: totals[appliance] / sum }))
+    .sort((a, b) => b.kwh - a.kwh);
 }
 
 // Whole household, before splitting between the people living there.

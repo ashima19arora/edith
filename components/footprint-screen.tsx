@@ -6,9 +6,9 @@ import type { MissionContext } from "@/config/missions";
 import { AVERAGE_INDIAN_KG_PER_YEAR, TREE_KG_PER_YEAR } from "@/lib/factors";
 import { estimatedMonthUnits } from "@/lib/checkin";
 import { lastSixMonths, shiftMonth, sourceRows, sumBreakdowns, topCuts, yearlyPace } from "@/lib/collateral";
-import { isWinter, monthToDate, sameDateLastMonth, totalKg } from "@/lib/footprint";
+import { biggestSource, electricitySplit, isWinter, monthToDate, sameDateLastMonth, totalKg } from "@/lib/footprint";
 import { missionKey } from "@/lib/home";
-import { BILL_INSIGHTS_TEXT, FOOTPRINT_TEXT as TEXT, LABELS } from "@/lib/labels";
+import { BILL_INSIGHTS_TEXT, ELECTRICITY_TEXT, FOOTPRINT_TEXT as TEXT, LABELS } from "@/lib/labels";
 import { getAccount, storeFor, type Account } from "@/lib/storage";
 import { nowIST } from "@/lib/time";
 import { useMode } from "@/lib/theme";
@@ -16,6 +16,7 @@ import type { Bill, Checkin, OneOff, SetupAnswers } from "@/lib/types";
 import { AppShell } from "./app-shell";
 import { BillCapture } from "./bill-capture";
 import { BillModal } from "./bill-modal";
+import { ElectricitySheet } from "./electricity-sheet";
 
 interface Data {
   account: Account;
@@ -35,6 +36,7 @@ export function FootprintScreen() {
   const [chosen, setChosen] = useState<string | null>(null);
   const [howOpen, setHowOpen] = useState(false);
   const [billOpen, setBillOpen] = useState(false);
+  const [elecOpen, setElecOpen] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -157,6 +159,11 @@ export function FootprintScreen() {
                 <p>
                   <strong>{TEXT.sources[row.source]}</strong>
                   {row.source === "electricity" && <em>{electricityTag}</em>}
+                  {row.source === "electricity" && (
+                    <button type="button" className="fp-info" aria-label={ELECTRICITY_TEXT.button} onClick={() => setElecOpen(true)}>
+                      <i aria-hidden="true">i</i>
+                    </button>
+                  )}
                   <b>{row.kg > 0 && row.kg < 10 ? row.kg.toFixed(1) : Math.round(row.kg)} kg</b>
                   <span>{Math.round(row.share * 100)}%</span>
                 </p>
@@ -244,6 +251,19 @@ export function FootprintScreen() {
             <i aria-hidden="true">i</i>
           </button>
         </div>
+        {elecOpen && (
+          <ElectricitySheet
+            split={electricitySplit(checkins, setup, thisMonth)}
+            kg={result.breakdown.electricity}
+            share={totalKg(result.breakdown) > 0 ? result.breakdown.electricity / totalKg(result.breakdown) : 0}
+            biggest={biggestSource(result.breakdown) === "electricity" && totalKg(result.breakdown) > 0}
+            onBill={() => {
+              setElecOpen(false);
+              setBillOpen(true);
+            }}
+            onClose={() => setElecOpen(false)}
+          />
+        )}
         {billOpen && (
           <BillModal
             account={account}

@@ -207,6 +207,7 @@ export function CheckinHub() {
             })}
           </div>
           <p className="hub-sub">{TEXT.lateNote}</p>
+          {billDone && <p className="hub-bill-done" role="status">{TEXT.billDone}</p>}
         </section>
 
         <section className="card hub-oneoff">
@@ -229,7 +230,6 @@ export function CheckinHub() {
         {account && bills !== null && !billDone && (
           <BillCapture account={account} month={lastMonth} className="home-bill fp-bill" />
         )}
-        {billDone && <p className="hub-bill-done" role="status">{TEXT.billDone}</p>}
 
         {sheet && <OneOffSheet today={today} onSave={saveOneOff} onClose={() => setSheet(false)} />}
       </main>

@@ -5117,9 +5117,9 @@ input[type="range"]::-moz-range-thumb {
 .fc-labels {
   display: flex;
   gap: 2px;
-  margin-top: 5px;
-  color: var(--lavender);
-  font-size: 9px;
+  margin-top: 6px;
+  color: #e6e3ff;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -5174,7 +5174,13 @@ input[type="range"]::-moz-range-thumb {
 
 [data-mode="plain"] .fc-note,
 [data-mode="plain"] .fc-labels {
-  color: var(--plain-faint);
+  color: var(--plain-muted);
+}
+
+@media (min-width: 768px) {
+  .fc-labels {
+    font-size: 13px;
+  }
 }
 
 [data-mode="plain"] .fc-bar i {
@@ -8072,7 +8078,9 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .hub-bill-done {
-  margin: 16px 18px 0;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed rgb(255 255 255 / 0.2);
   font-size: 13px;
 }
 
@@ -10243,7 +10251,7 @@ input[type="range"]::-moz-range-thumb {
   .air .forecast-card { order: 3; }
   .air .damage-card { order: 4; }
   .air .defence-card { order: 5; }
-  .air .weapons-card { order: 6; align-self: start; }
+  .air .weapons-card { order: 6; }
   .air .why-section { order: 7; align-self: start; }
 
   .history-days {
@@ -10260,7 +10268,7 @@ input[type="range"]::-moz-range-thumb {
   .fp .why-section { order: 7; align-self: start; }
 
   .fp:not(:has(.home-bill)) .why-section,
-  .hub:not(:has(.home-bill)):not(:has(.hub-bill-done)) .hub-oneoff {
+  .hub:not(:has(.home-bill)) .hub-oneoff {
     grid-column: 1 / -1;
   }
 
@@ -10881,7 +10889,7 @@ input[type="range"]::-moz-range-thumb {
   }
 }
 
-/* Personalised tips: Air Watch's Defence card and the top one on Base */
+/* Personalised tips: Air Today's Defence card and the top one on Base */
 .personal-tips {
   display: flex;
   flex-direction: column;
@@ -11040,4 +11048,219 @@ input[type="range"]::-moz-range-thumb {
 
 [data-mode="plain"] .fc-source.edith {
   color: var(--plain-blue);
+}
+
+
+/* Air Today on desktop: even rows, no ragged gaps */
+@media (min-width: 768px) {
+  /* Past 7 days fills its row beside "Air now": tall day columns instead of empty space */
+  .air .history-card {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .air .history-card .ctag {
+    align-self: flex-start;
+  }
+
+  .air .history-days {
+    flex: 1;
+    min-height: 150px;
+  }
+
+  .air .history-days p {
+    height: 100%;
+  }
+
+  .air .history-days b {
+    flex: 1;
+    aspect-ratio: auto;
+    font-size: 18px;
+  }
+
+  .air .history-days small {
+    font-size: 12px;
+  }
+
+  /* Defence and Pollutants each take a full row; Defence's advice sits in two columns */
+  .air .defence-card,
+  .air .weapons-card,
+  [data-mode="plain"] .air .defence-card,
+  [data-mode="plain"] .air .weapons-card {
+    grid-column: 1 / -1;
+  }
+
+  .air .defence-rows {
+    columns: 2;
+    column-gap: 32px;
+  }
+
+  .air .defence-rows li {
+    break-inside: avoid;
+  }
+
+  .air .personal-tips {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  }
+}
+
+[data-mode="plain"] .hub-bill-done {
+  border-top-color: var(--plain-line);
+}
+
+/* Bill Intel on a laptop: a centred, wider dialog with its sections side by side. Phones keep the sheet. */
+@media (min-width: 900px) {
+  .sheet-overlay:has(.bill-sheet) {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .bill-sheet,
+  [data-mode="plain"] .bill-sheet {
+    max-width: 1000px;
+    height: auto;
+    max-height: 90dvh;
+    border: 3px solid var(--ink);
+    border-radius: 18px;
+  }
+
+  [data-mode="plain"] .bill-sheet {
+    border: 0;
+  }
+
+  .bill-sheet .sheet-handle {
+    display: none;
+  }
+
+  .bill-sheet .sheet-head {
+    padding-top: 16px;
+  }
+
+  .bill-sheet .bill-insights {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+
+  .bill-sheet .bi-meta,
+  .bill-sheet .bi-note {
+    grid-column: 1 / -1;
+  }
+
+  /* Plan then Decoded down the left; Fact Check down the right */
+  .bill-sheet .bill-insights > .bi-section:nth-child(3):not(:last-child) {
+    grid-column: 2;
+    grid-row: span 2;
+  }
+
+  .bill-sheet .bill-insights > .bi-section:nth-child(4) {
+    grid-column: 1;
+  }
+}
+
+/* Footprint: the i on the Electricity row, and the Power Report it opens */
+.fp-info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-left: 6px;
+  background: var(--yellow);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.fp-info i {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 15px;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+}
+
+[data-mode="plain"] .fp-info {
+  background: #e3eeff;
+  color: var(--plain-blue);
+  border: 0;
+}
+
+.elec-lead {
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-transform: none;
+  line-height: 1.4;
+}
+
+.elec-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.elec-rows p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+}
+
+.elec-rows span {
+  flex: none;
+  font-family: var(--label);
+  font-weight: 700;
+}
+
+.elec-bar {
+  height: 10px;
+  margin-top: 5px;
+  background: #ece9f5;
+  border: 2px solid var(--ink);
+}
+
+.elec-bar i {
+  display: block;
+  height: 100%;
+  background: var(--red);
+}
+
+[data-mode="plain"] .elec-bar {
+  background: var(--plain-line);
+  border: 0;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+[data-mode="plain"] .elec-bar i {
+  background: var(--plain-blue);
+}
+
+[data-mode="plain"] .elec-rows span {
+  font-family: inherit;
+}
+
+.elec-bill {
+  align-self: stretch;
+}
+
+/* The Power Report is short: a narrow dialog on a laptop, not the bill's wide one */
+@media (min-width: 900px) {
+  .elec-sheet,
+  [data-mode="plain"] .elec-sheet {
+    max-width: 560px;
+  }
+
+  .elec-sheet .bill-insights {
+    display: block;
+  }
 }

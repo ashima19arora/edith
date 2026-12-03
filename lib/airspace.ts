@@ -1,4 +1,4 @@
-// The logic behind Airspace / Air Today.
+// The logic behind Air Today.
 
 import { categoryFor, headlineAqi, hourlyIndex, subIndex } from "./aqi";
 import { GO_TIME, OUTDOOR_HOURS_PER_BLOCK, TIME_BLOCK_HOURS } from "./factors";

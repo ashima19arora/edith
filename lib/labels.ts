@@ -12,7 +12,7 @@ function pair(hero: string, plain: string): Pair {
 
 export const LABELS = {
   homeTab: pair("Base", "Home"),
-  airTab: pair("Air Watch", "Air Today"),
+  airTab: pair("Air Today", "Air Today"),
   checkinTab: pair("Daily Check-in", "Check-in"),
   footprintTab: pair("Footprint", "My Footprint"),
   progressTab: pair("Ranks", "Progress"),
@@ -362,7 +362,7 @@ export const BRAND = { name: "EDITH", homeLabel: "EDITH home page" };
 
 export const NAV = {
   home: { hero: "Base", plain: "Home", href: "/app" },
-  air: { hero: "Air Watch", plain: "Air Today", href: "/app/air" },
+  air: { hero: "Air Today", plain: "Air Today", href: "/app/air" },
   checkin: { hero: "Daily Check-in", plain: "Check-in", href: "/app/checkin" },
   footprint: { hero: "Footprint", plain: "Footprint", href: "/app/footprint" },
   progress: { hero: "Ranks", plain: "Progress", href: "/app/progress" },
@@ -659,7 +659,6 @@ export const CALCULATE = {
 };
 
 
-const hour12 = (h: number) => `${h % 12 === 0 ? 12 : h % 12}${h < 12 ? "A" : "P"}`;
 const monthName = (month: string, style: "long" | "short") =>
   new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-IN", { month: style, timeZone: "UTC" });
 
@@ -750,8 +749,12 @@ export const BILL_INSIGHTS_TEXT = {
     title: pair("Game Plan", "This month's plan"),
     keepGoing: (projected: number, rupees: number) =>
       `If you keep going like this, you'll use ~${unitsOf(projected)} this cycle, a bill of about ${inr(rupees)}.`,
-    limitName: (kind: "free" | "capped" | "slab", units: number) =>
-      kind === "free" ? `${Math.round(units)} free-units limit` : kind === "capped" ? `${Math.round(units)}-unit subsidy limit` : `${Math.round(units)}-unit slab`,
+    // Limits are prorated by days billed, so a 30-day cycle in a 31-day month has a 194-unit free limit.
+    // Name the familiar figure, and the cycle's own one when it differs, so "N over" adds up.
+    limitName: (kind: "free" | "capped" | "slab", nominal: number, units: number, days: number) => {
+      const name = kind === "free" ? `${nominal} free-units limit` : kind === "capped" ? `${nominal}-unit subsidy limit` : `${nominal}-unit slab`;
+      return Math.round(units) === nominal ? name : `${name} (${Math.round(units)} for this ${days}-day cycle)`;
+    },
     overLine: (over: number, limit: string, extra: number) => `That's ${Math.round(over)} over the ${limit}, which costs ~${inr(extra)} more.`,
     underLine: (under: number, limit: string) => `That's ${Math.round(under)} under the ${limit}.`,
     target: (perDay: number, days: number) => `Keep below ${perDay.toFixed(1)} units a day for the next ${days} ${days === 1 ? "day" : "days"}.`,
@@ -814,6 +817,26 @@ export const HEARTS_TEXT = {
   part: { early: "early morning", morning: "morning", afternoon: "afternoon", evening: "evening", night: "night" } as Record<string, string>,
 };
 
+export const ELECTRICITY_TEXT = {
+  button: "Where your electricity goes",
+  title: pair("Power Report", "Your electricity"),
+  close: "Close",
+  biggest: (kg: string, pct: number) => `Electricity is your biggest source this month: ${kg} kg CO₂, ${pct}% of your footprint.`,
+  share: (kg: string, pct: number) => `Electricity this month: ${kg} kg CO₂, ${pct}% of your footprint.`,
+  splitTitle: "Where it went this month",
+  appliance: {
+    base: "Lights, fans, fridge and the rest",
+    ac: "AC",
+    heater: "Room heater",
+    geyser: "Geyser",
+    induction: "Induction cooking",
+  } as Record<string, string>,
+  usage: (kwh: number, pct: number) => `${Math.round(kwh)} kWh · ${pct}%`,
+  none: "Check in daily and EDITH will show where your electricity goes.",
+  note: "Split estimated from this month's check-ins and your setup. Your bill sets the total.",
+  seeBill: "See your bill",
+};
+
 export const FORECAST_SOURCE_TEXT = {
   // Rounded down, so the app never claims more than the test set showed.
   edith: (improvement: number) => `EDITH model · ${Math.floor(improvement * 100)}% more accurate than standard forecast`,
@@ -862,7 +885,8 @@ export const AIR_TEXT = {
   next24: " · next 24 hrs",
   worstLabel: "Worst",
   goIsTomorrow: "Today's clean hours have passed, so this is tomorrow's best time.",
-  hourShort: hour12,
+  // Written out for easy reading, including by older users: "10 PM", not "10P"
+  hourShort: (h: number) => `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? "AM" : "PM"}`,
   tomorrow: "Tomorrow",
   tomorrowLine: (category: string, best: string | null) => (best ? `${category} overall · best ${best}` : `${category} overall`),
   today: " today",

@@ -116,7 +116,7 @@ function Check({ rows, mode }: { rows: CheckRow[]; mode: Mode }) {
 // Every sentence in the plan, worked out here. Gemini may reword them but never change a figure.
 function planLines(plan: Plan, setup: SetupAnswers) {
   const t = TEXT.plan;
-  const limit = plan.limit ? t.limitName(plan.limit.kind, plan.limit.nominal) : null;
+  const limit = plan.limit ? t.limitName(plan.limit.kind, plan.limit.nominal, plan.limit.units, plan.days) : null;
   const together = !plan.cuts.length
     ? null
     : plan.over > 0
