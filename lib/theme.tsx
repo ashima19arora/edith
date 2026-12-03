@@ -28,10 +28,11 @@ export function useMode(): Mode {
 
 const noSubscribe = () => () => {};
 
-// For screens that read localStorage or window while rendering: skips the server render.
-export function ClientOnly({ children }: { children: ReactNode }) {
+// For screens that read localStorage or window while rendering: skips the server render. `fallback` is
+// what the server sends instead, so the first paint can show something (e.g. a launch screen) at once.
+export function ClientOnly({ children, fallback = null }: { children: ReactNode; fallback?: ReactNode }) {
   const ready = useSyncExternalStore(noSubscribe, () => true, () => false);
-  return ready ? children : null;
+  return ready ? children : fallback;
 }
 
 export function ThemeRoot({ children, mode }: { children: ReactNode; mode?: Mode }) {

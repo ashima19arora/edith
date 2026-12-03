@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { AppLoading } from "@/components/app-loading";
 import { HomeScreen } from "@/components/home-screen";
 import { PENDING_JOIN_KEY } from "@/lib/family-store";
 import { adoptGuestData, getAccount, storeFor, type Account, type Profile } from "@/lib/storage";
@@ -32,5 +33,5 @@ export default function AppEntry() {
     route();
   }, [router]);
 
-  return state ? <HomeScreen {...state} /> : null;
+  return state ? <HomeScreen {...state} /> : <AppLoading />;
 }

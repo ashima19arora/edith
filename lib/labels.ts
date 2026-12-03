@@ -37,6 +37,18 @@ export const LABELS = {
   diwali: pair("Diwali Watch", "Diwali air guide"),
 };
 
+export const INSTALL_TEXT = {
+  install: "Install EDITH on this phone",
+  installing: "Installing…",
+  installed: "Installed ✓ Open EDITH from your home screen.",
+  ios: "To install on iPhone: tap Share, then “Add to Home Screen”.",
+};
+
+export const LOADING_TEXT = {
+  steps: ["Waking EDITH up…", "Checking the air over your city…", "Loading your footprint…", "Almost there…"],
+  slow: "The first open takes a little longer. After that it's quick.",
+};
+
 export const SIGN_IN = {
   sticker: "Every city needs one.",
   name: "EDITH",

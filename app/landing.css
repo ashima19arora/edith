@@ -1333,3 +1333,33 @@ html:has(.lp)::-webkit-scrollbar {
     grid-template-columns: 1fr;
   }
 }
+
+/* Install: one clear button (Android/desktop Chrome), an instruction on iPhone, "Installed" once done */
+.lp-install.install-btn {
+  margin-top: 14px;
+  padding: 12px 20px;
+  background: #fff;
+  color: #080611;
+  border: 3px solid #080611;
+  box-shadow: 4px 4px 0 #080611;
+  font-family: var(--font-comic), Impact, sans-serif;
+  font-size: 20px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.lp-install.install-btn:disabled {
+  opacity: 0.7;
+}
+
+.lp-install.install-hint,
+.lp-install.install-done {
+  margin-top: 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.lp-install.install-done {
+  color: #7ee2a8;
+}

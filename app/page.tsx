@@ -1,3 +1,4 @@
+import { InstallButton } from "@/components/install-button";
 import Image from "next/image";
 import Link from "next/link";
 import { SpiderIcon } from "@/components/art";
@@ -96,6 +97,7 @@ export default function Landing() {
                 <a href={T.githubHref} target="_blank" rel="noopener noreferrer" className="lp-btn lp-btn-white"><GithubIcon />{T.github}</a>
               </div>
               <p className="lp-free">{T.hero.free}</p>
+              <InstallButton className="lp-install" />
             </div>
             <div className="lp-hero-phones">
               <div className="lp-hp lp-hp-left"><Phone src="feature-home-hero" alt="EDITH Home in Hero mode" sizes="250px" priority /></div>
@@ -286,6 +288,7 @@ export default function Landing() {
           </div>
           <Link href={T.appHref} className="lp-btn lp-btn-yellow">{T.tryIt}</Link>
           <p className="lp-note">{T.closing.note}</p>
+          <InstallButton className="lp-install" />
           <div className="lp-sequence"><HeroSkyline sequence /></div>
         </section>
       </main>

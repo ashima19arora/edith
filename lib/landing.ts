@@ -143,7 +143,7 @@ export const LANDING = {
   closing: {
     quote: "With great air comes great responsibility.",
     line: "Dodge the smog, and shrink your share of it.",
-    note: "Choose “Try without an account” and you’re in. On your phone, tap “Add to Home Screen” to install it.",
+    note: "Choose “Try without an account” and you’re in. On a phone, tap Install below to add EDITH to your home screen.",
   },
   footer: {
     githubLabel: "github.com/ashima19arora/edith",

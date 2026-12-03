@@ -11264,3 +11264,74 @@ input[type="range"]::-moz-range-thumb {
     display: block;
   }
 }
+
+/* Launch screen while EDITH loads your home: same colour as the install splash, so the switch is seamless */
+.app-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  background: #0e0b1f;
+  color: #fff;
+  text-align: center;
+}
+
+.app-loading-icon {
+  border-radius: 26px;
+  animation: app-loading-pulse 1.6s ease-in-out infinite;
+}
+
+.app-loading-name {
+  color: #fde24d;
+  font-family: var(--comic);
+  font-size: 40px;
+  letter-spacing: 2px;
+  text-shadow: 3px 3px 0 #d81e3c;
+}
+
+.app-loading-lights {
+  display: flex;
+  gap: 8px;
+}
+
+.app-loading-lights i {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: #fde24d;
+  opacity: 0.15;
+  animation: app-loading-light 1.4s ease-in-out infinite;
+}
+
+.app-loading-line {
+  min-height: 24px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.app-loading-slow {
+  max-width: 280px;
+  color: rgb(255 255 255 / 0.65);
+  font-size: 14px;
+}
+
+@keyframes app-loading-pulse {
+  50% { transform: scale(1.06); }
+}
+
+@keyframes app-loading-light {
+  40% { opacity: 1; box-shadow: 0 0 10px #fde24d; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-loading-icon,
+  .app-loading-lights i {
+    animation: none;
+    opacity: 1;
+  }
+}
