@@ -2,7 +2,7 @@
   <img src="public/brand/edith-wordmark.png" alt="EDITH" width="420">
 </p>
 
-<h3 align="center">Your friendly neighbourhood air defender.</h3>
+<h3 align="center">Your friendly neighbourhood air defender</h3>
 
 <p align="center">
   <b>Environmental Defence &amp; Impact Tracking Hero</b><br>
@@ -10,20 +10,20 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/track-sustainability%20%26%20social%20impact-brightgreen" alt="Track: Sustainability and Social Impact">
+  <img src="https://img.shields.io/badge/focus-clean%20air%20%26%20climate-brightgreen" alt="Focus: clean air and climate">
   <img src="https://img.shields.io/badge/air%20scale-CPCB%20India-orange" alt="Air scale: CPCB India">
   <img src="https://img.shields.io/badge/license-MIT-lightgrey" alt="License: MIT">
 </p>
 
 <p align="center">
   <a href="https://edith-navy.vercel.app"><b>Try it live</b></a>
-  &nbsp;·&nbsp;
+  &nbsp;&nbsp;&nbsp;
   <a href="https://edith-navy.vercel.app/app/sample"><b>See it with sample data</b></a>
 </p>
 
 ## The problem
 
-*Every city has a danger in its air. Delhi's is invisible, and the apps we have only tell you its name.*
+*Every city has a danger in its air. Apps tell you how bad it is. None tell you what to do about it.*
 
 Air pollution takes about **8 years** off a Delhi resident's life ([AQLI 2025, University of Chicago](https://aqli.epic.uchicago.edu/)).
 
@@ -45,7 +45,21 @@ EDITH tracks both and shows you the first change worth making.
 | Today's damage to your lungs, as cigarettes' worth of smoke and five Lung Health hearts | Your electricity bill decoded, checked against the DERC tariff, and planned around the subsidy limits |
 | A safe window for your walk, so it does your lungs good instead of harm | The biggest part of your footprint, named: your commute, your AC or your food |
 | Tips timed to your commute, workout and family, from the hourly forecast | Cuts that fit your life, in kg CO2 and rupees |
-| Alerts for parents, children and pets, and the air wherever you travel | |
+| Alerts for parents, children and pets, and the air wherever you travel | Where your electricity goes, appliance by appliance, and one shared footprint for the household |
+
+### AQI and carbon, in brief
+
+**AQI: what the air does to you.** The Air Quality Index turns a mix of pollutants into one score. EDITH uses India's official scale from CPCB (Central Pollution Control Board):
+
+| AQI | 0–50 | 51–100 | 101–200 | 201–300 | 301–400 | 401–500 |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Category** | Good | Satisfactory | Moderate | Poor | Very Poor | Severe |
+
+Each pollutant is averaged over time and turned into its own sub-index; the AQI is the **highest** sub-index, not the average, because you're only as safe as your worst pollutant. In Delhi that is usually **PM2.5**, particles fine enough to slip past your nose and throat. Many apps use the US AQI, a different scale, so the same air can get a different number.
+
+**Carbon footprint: what you do to the air.** The CO₂ released because of how you live, from one formula: *what you did × its emission factor = kg of CO₂*. CO₂ stays in the atmosphere for centuries and traps heat, so every kg adds to the warming.
+
+**Different problems, the same fires.** CO₂ is not part of the AQI: it isn't toxic at outdoor levels. But they often share a source: burning petrol, coal or LPG makes both local pollution and CO₂. Take the Metro instead of a bike and you cut your footprint *and* the smog in your own city. Most apps handle one side; EDITH puts both in one place.
 
 ## Features
 
@@ -95,7 +109,6 @@ These are estimates to help you plan, not measurements or medical advice. Some f
 
 EDITH's next steps focus on two things: replacing estimates with real measurements, and making the daily habit take even less effort.
 
-- **Your nearest station's reading.** The forecast model already learns from CPCB stations; next is showing your nearest station's latest reading beside EDITH's number, from a faster feed than OpenAQ's (about 6 hours behind), so the first hours of the forecast can use it too.
 - **Indoor air sensor.** A home-built ESP32 with a PM2.5 sensor costs about ₹2,000–3,000 and shows real indoor air and how much your purifier helps, without depending on any purifier brand's app.
 - **Smart plugs for the AC.** Plugs with energy monitoring give real kWh for the biggest appliance, which replaces the AC-hours estimate.
 - **Voice check-in.** Say "veg all day, Metro both ways, one Swiggy order" and EDITH fills in the steps.

@@ -159,6 +159,14 @@ export default function Landing() {
               <ul>{T.tracks.dealt.items.map((item) => <li key={item}>{item}</li>)}</ul>
             </article>
           </div>
+          <div className="lp-explain">
+            {T.explain.map((card) => (
+              <article key={card.title} className="lp-box lp-explain-card" data-reveal="up">
+                <h3>{card.title}</h3>
+                <p>{card.text}</p>
+              </article>
+            ))}
+          </div>
         </section>
 
         <section id="features" className="lp-section">

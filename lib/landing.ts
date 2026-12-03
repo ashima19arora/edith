@@ -31,7 +31,7 @@ export const LANDING = {
   problem: {
     sticker: "The problem",
     title: ["The danger hides in the air ", "of every city we live in."],
-    lead: ["Apps give you its name. ", "Nobody gives you a plan."],
+    lead: ["Apps tell you how bad the air is. ", "None tell you what to do about it."],
     points: [
       ["An AQI is a score, not a plan.", "“340” doesn’t tell you whether Dadi’s morning walk is safe, or when the air clears enough to step out."],
       ["Carbon calculators weren’t made for India.", "Foreign units, foreign averages, and advice like “install rooftop solar” when you live in a rented flat."],
@@ -61,9 +61,26 @@ export const LANDING = {
         "Your electricity bill decoded, checked against the DERC tariff, and planned around the subsidy limits",
         "The biggest part of your footprint, named: your commute, your AC or your food",
         "Cuts that fit your life, in kg CO₂ and rupees",
+        "Where your electricity goes, appliance by appliance",
+        "One shared footprint for the whole household",
       ],
     },
   },
+  // A short primer under "What EDITH tracks": the two ideas, and how they connect.
+  explain: [
+    {
+      title: "AQI: what the air does to you",
+      text: "One score for a mix of pollutants, on India’s CPCB scale: 0–50 Good up to 401–500 Severe. It’s set by the worst pollutant, not the average, and in Delhi that’s usually PM2.5, particles fine enough to slip past your nose and throat. Many apps use the US scale, so the same air can get a different number.",
+    },
+    {
+      title: "Carbon footprint: what you do to the air",
+      text: "The CO₂ your day adds, from one formula: what you did × its emission factor = kg of CO₂. CO₂ stays in the air for centuries and traps heat, so every kg adds to the warming.",
+    },
+    {
+      title: "Different problems, the same fires",
+      text: "CO₂ isn’t part of the AQI: it isn’t toxic outdoors. But burning petrol, coal and LPG makes both. Take the Metro instead of a bike and you cut your footprint and your own city’s smog together.",
+    },
+  ],
   features: {
     sticker: "Features",
     title: ["One sentence ", "before any chart."],

@@ -1297,3 +1297,39 @@ html:has(.lp)::-webkit-scrollbar {
     transition: none !important;
   }
 }
+
+/* What EDITH tracks: a three-card primer on AQI, carbon and how they connect */
+.lp-explain {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+  margin-top: 34px;
+}
+
+.lp-explain-card {
+  padding: 24px 26px;
+  background: #241f5c;
+  color: #fff;
+}
+
+.lp-explain-card h3 {
+  margin-bottom: 10px;
+  color: #fde24d;
+  font-family: var(--font-comic), Impact, sans-serif;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.lp-explain-card p {
+  font-size: 16px;
+  line-height: 1.55;
+  opacity: 0.92;
+}
+
+@media (max-width: 900px) {
+  .lp-explain {
+    grid-template-columns: 1fr;
+  }
+}

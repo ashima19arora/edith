@@ -114,7 +114,8 @@ function Windows({ spots, sequence }: { spots: Spot[]; sequence: boolean }) {
           height="8"
           rx="1"
           fill={WINDOW}
-          style={sequence ? ({ "--seq": `${i * 0.025}s` } as React.CSSProperties) : { animationDelay: `${((i * 37) % 74) / 20}s` }}
+          // Lights come on left to right in one visible sweep (~2.5 s), not scattered: delay follows position
+          style={sequence ? ({ "--seq": `${i * 0.025}s` } as React.CSSProperties) : { animationDelay: `${0.3 + (spot.x / WIDTH) * 2.5}s` }}
         />
       ))}
     </>
