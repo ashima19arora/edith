@@ -385,6 +385,37 @@ export async function signOut(): Promise<void> {
   localStorage.removeItem(GUEST_KEY);
 }
 
+// A signed-in user's own rows. Family tables are left alone: other members share them.
+const USER_TABLES = ["checkins", "one_offs", "bills", "missions_log", "xp_events", "badges", "user_setup"];
+
+// Every key EDITH keeps on this device starts with "edith.".
+export function clearDeviceData(storage: Pick<Storage, "length" | "key" | "removeItem"> = localStorage) {
+  const keys: string[] = [];
+  for (let i = 0; i < storage.length; i++) {
+    const key = storage.key(i);
+    if (key?.startsWith("edith.")) keys.push(key);
+  }
+  for (const key of keys) storage.removeItem(key);
+}
+
+// "Start over": wipes your data, signs you out and clears this device, so the first-run flow begins again.
+// Checks the real sign-in even in sample mode, so an account underneath is cleared too.
+export async function clearAllData(): Promise<void> {
+  const supabase = createClient();
+  const user = supabase ? await signedInUser(supabase) : null;
+  if (supabase && !user && authStalled) throw new Error("Couldn't reach your account");
+  if (supabase && user) {
+    for (const table of USER_TABLES) {
+      const { error } = await supabase.from(table).delete().eq("user_id", user.id);
+      if (error) throw error;
+    }
+    const { error } = await supabase.from("profiles").upsert({ id: user.id, mode: "hero", onboarded: false });
+    if (error) throw error;
+    await supabase.auth.signOut();
+  }
+  clearDeviceData();
+}
+
 export function startGuest() {
   endSample();
   localStorage.setItem(GUEST_KEY, "1");

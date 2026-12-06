@@ -4324,6 +4324,42 @@ input[type="range"]::-moz-range-thumb {
   font-weight: 600;
 }
 
+.start-over-confirm {
+  padding: 4px 14px 14px;
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.start-over-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.start-over-actions button {
+  flex: 1;
+  height: 46px;
+  border: 3px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.start-over-yes {
+  background: #e0203c;
+  color: #fff;
+}
+
+.start-over-no {
+  background: #fff;
+  color: var(--ink);
+}
+
+.start-over-actions button:disabled {
+  opacity: 0.6;
+}
+
 .about-group {
   background: none;
   border: 2.5px dashed var(--disabled);
@@ -4487,6 +4523,30 @@ input[type="range"]::-moz-range-thumb {
 [data-mode="plain"] .row-signout {
   color: #ff3b30;
   font-weight: 400;
+}
+
+[data-mode="plain"] .start-over-confirm {
+  padding: 14px 16px;
+  color: var(--plain-text);
+  background: #fff;
+  border-radius: 14px;
+  font-size: 15px;
+}
+
+[data-mode="plain"] .start-over-actions button {
+  border: 0;
+  border-radius: 12px;
+  box-shadow: none;
+  font-weight: 600;
+}
+
+[data-mode="plain"] .start-over-yes {
+  background: #ff3b30;
+}
+
+[data-mode="plain"] .start-over-no {
+  background: var(--plain-line);
+  color: var(--plain-text);
 }
 
 [data-mode="plain"] .row-signin {

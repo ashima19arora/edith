@@ -11,7 +11,7 @@ import type { Household } from "@/lib/family";
 import { loadHousehold } from "@/lib/family-store";
 import { rankFor } from "@/lib/progress";
 import { detailLines } from "@/lib/setup";
-import { getAccount, signOut, storeFor, type Account, type Profile } from "@/lib/storage";
+import { clearAllData, getAccount, signOut, storeFor, type Account, type Profile } from "@/lib/storage";
 import { nowIST } from "@/lib/time";
 import { setMode, ThemeRoot, useMode } from "@/lib/theme";
 import type { Mode, SetupAnswers } from "@/lib/types";
@@ -43,6 +43,8 @@ export function SettingsScreen() {
   const [house, setHouse] = useState<Household | null>(null);
   const [access, setAccess] = useState<Access>("unknown");
   const [error, setError] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const [clearing, setClearing] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -72,6 +74,18 @@ export function SettingsScreen() {
   async function leave() {
     await signOut();
     window.location.assign("/app/sign-in");
+  }
+
+  async function startOver() {
+    setClearing(true);
+    setError("");
+    try {
+      await clearAllData();
+      window.location.assign("/app/sign-in");
+    } catch {
+      setClearing(false);
+      setError(TEXT.startOverFailed);
+    }
   }
 
   const guest = account?.kind === "guest";
@@ -196,6 +210,29 @@ export function SettingsScreen() {
             )}
           </div>
         </section>
+
+        {account && (
+          <section className="group start-over-group">
+            <p className="group-label">{TEXT.startOver[mode]}</p>
+            {confirming ? (
+              <div className="start-over-confirm" role="alertdialog" aria-label={TEXT.startOver[mode]}>
+                <p>{TEXT.startOverText[mode]}</p>
+                <div className="start-over-actions">
+                  <button type="button" className="start-over-yes" onClick={startOver} disabled={clearing}>
+                    {clearing ? TEXT.startOverBusy : TEXT.startOverYes[mode]}
+                  </button>
+                  <button type="button" className="start-over-no" onClick={() => setConfirming(false)} disabled={clearing}>
+                    {TEXT.startOverCancel}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="group-rows">
+                <button type="button" className="row row-signout" onClick={() => setConfirming(true)}>{TEXT.startOverRow[mode]}</button>
+              </div>
+            )}
+          </section>
+        )}
 
         <section className="group about-group">
           <p className="group-label">{TEXT.about}</p>
