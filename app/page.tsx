@@ -239,6 +239,34 @@ export default function Landing() {
           </div>
           <p className="lp-note">{T.numbers.note}</p>
 
+          <div id="model" className="lp-model-block">
+            <div data-reveal="up">
+              <Sticker>{T.model.sticker}</Sticker>
+              <Heading parts={T.model.title} />
+              <p className="lp-lead">{T.model.lead}</p>
+            </div>
+            <ol className="lp-model-steps">
+              {T.model.steps.map(([title, text], i) => (
+                <li key={title} className="lp-box" data-reveal="up" style={{ transitionDelay: `${i * 0.08}s` }}>
+                  <span className="lp-model-step-no">{i + 1}</span>
+                  <h4>{title}</h4>
+                  <p>{text}</p>
+                </li>
+              ))}
+            </ol>
+            <div className="lp-facts">
+              {T.model.cards.map((card, i) => (
+                <article key={card.label} className={`lp-box lp-fact tone-${card.tone}`} data-reveal="up" style={{ transitionDelay: `${i * 0.08}s` }}>
+                  <p className="lp-fact-label">{card.label}</p>
+                  <p className="lp-fact-big">{card.big}</p>
+                  <p className="lp-fact-line">{card.line}</p>
+                  <p className="lp-fact-source">{card.source}</p>
+                </article>
+              ))}
+            </div>
+            <p className="lp-note">{T.model.note}</p>
+          </div>
+
           <div id="tech" className="lp-tech-block">
           <h3 className="lp-tech-title">{T.numbers.techTitle}</h3>
           <div className="lp-tech">

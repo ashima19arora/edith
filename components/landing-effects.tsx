@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-const SECTIONS = ["problem", "tracks", "features", "numbers", "tech", "next"];
+const SECTIONS = ["problem", "tracks", "features", "numbers", "model", "tech", "next"];
 
 // Scroll-in, count-up, the closing skyline and the header highlight. The page is complete without this:
 // it only adds to it, and only hides things not yet on screen, so nothing is lost if scripts don't run.

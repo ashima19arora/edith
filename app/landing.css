@@ -779,6 +779,67 @@ html:has(.lp)::-webkit-scrollbar {
   font-weight: 600;
 }
 
+.lp-model-block {
+  margin-top: 64px;
+}
+
+.lp-model-steps {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 18px;
+  margin-top: 28px;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+
+.lp-model-steps li {
+  position: relative;
+  padding: 20px 18px;
+  background: #15123f;
+}
+
+.lp-model-steps li:not(:last-child)::after {
+  content: "→";
+  position: absolute;
+  top: 50%;
+  right: -17px;
+  z-index: 1;
+  color: var(--yellow);
+  font-family: var(--font-comic), Impact, sans-serif;
+  font-size: 26px;
+  transform: translateY(-50%);
+}
+
+.lp-model-step-no {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  background: var(--yellow);
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  font-family: var(--font-comic), Impact, sans-serif;
+  font-size: 20px;
+}
+
+.lp-model-steps h4 {
+  margin-top: 10px;
+  color: var(--yellow);
+  font-family: var(--font-comic), Impact, sans-serif;
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: 0.5px;
+}
+
+.lp-model-steps p {
+  margin-top: 4px;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
 .lp-tech-title {
   color: var(--yellow);
   font-family: var(--font-comic), Impact, sans-serif;
@@ -1191,6 +1252,8 @@ html:has(.lp)::-webkit-scrollbar {
   .lp-hp-left, .lp-hp-right { width: 170px; }
   .lp-hero-phones { height: 470px; }
   .lp-facts, .lp-tech { grid-template-columns: repeat(2, 1fr); }
+  .lp-model-steps { grid-template-columns: repeat(2, 1fr); }
+  .lp-model-steps li::after { display: none; }
 }
 
 @media (max-width: 960px) {
@@ -1264,6 +1327,7 @@ html:has(.lp)::-webkit-scrollbar {
   .lp-equation span { padding: 10px 14px; font-size: 22px; }
   .lp-equation b { font-size: 34px; }
   .lp-facts, .lp-tech { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .lp-model-steps { grid-template-columns: 1fr; gap: 12px; }
   .lp-fact { padding: 16px; }
   .lp-fact-big { font-size: 46px; }
   .lp-fact-line { font-size: 14px; }
